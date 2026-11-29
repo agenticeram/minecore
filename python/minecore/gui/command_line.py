@@ -225,6 +225,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("PANO", "Pano zarfı ve pano seçimi", "stopes"),
     ("DEKLINE", "Dekline ve kat galerileri", "decline"),
     ("KESITYAZDIR", "Kesiti PDF/PNG yazdır", "print_section"),
+    ("PAFTA", "Ölçekli plan/kesit paftası, kesit serisi, antet", "drawing_sheet"),
     ("YENILE", "Ekranı yenile", "refresh"),
     ("PAYLAS", "Projeyi dış komutlara (yapay zeka, minecore-cli) aç / kapat", "toggle_shared"),
     ("KILAVUZ", "Adım adım kullanım kılavuzu", "guide"),

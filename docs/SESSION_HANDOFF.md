@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-11-28 (architect, thread "Katılarda kesin Boolean ekle").
+Updated: 2026-11-29 (architect, thread "Sıradaki eksik özelliği ekle").
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,6 +14,30 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-11-29: drawing sheets, E-CD-05 / catalogue TP04 (`minecore.sheets`).
+  ISO A4-A0 pages, landscape or portrait, at a true scale (user's or the
+  smallest standard scale that fits; one scale for all pages of a run):
+  viewport mm x scale = ground window (tested on the drawn figure), grid at a
+  user interval (auto >= 20 mm on paper; lines or crosses) labelled E/N or
+  chainage/Z, scale bar, north arrow, legend, colour bars with user class
+  limits, key plan on sections, title block (company, project, title, drawn
+  / checked, sheet no, CRS text, notes, date). Views: `PlanView(z, index)`
+  (slice level optional; section index lines with look arrows) and
+  `SectionLine(x, y, azimuth, length)` (any azimuth; `through(a, b)`), with
+  `section_series` (parallel, stepping along the look direction =
+  azimuth - 90). Exact geometry: block columns crossed by the vertical plane
+  (rotated models too), surface traces via `surfacetools.profile`, solid
+  plane cuts, strings/holes/samples clipped exactly to the slab, string
+  piercing points. Vertical exaggeration for sections. CLI `sheet
+  plan|sections` (`--line SET[:N]` takes a drawn line, `--index` adds the
+  plan index page); GUI Görünüm > "Plan ve kesit paftası" and a button on
+  the section bar; command word PAFTA. Tests `tests/python/test_sheets.py`
+  (scale on A4/A3/A1, diagonal and 30° block sections, rotated model,
+  oblique box cut perimeter, slab clipping, series PDF/PNG, sample data
+  holes, CLI) and `tests/python/gui/test_sheet_dialog.py`. P1 exit item "a
+  bench design can be drawn by hand and plotted" now met (string editor +
+  sheet). Next in P1: 3D view gaps (E-CD-04: clipping box, selection,
+  labels), open formats (E-CD-06), or several viewports per sheet.
 - 2026-11-28 (later): exact solid booleans, E-CD-03 (ADR-0012). Kernel:
   Manifold (`manifold3d`, Apache-2.0, double precision `Mesh64`), used only
   from `minecore.solidtools`: `boolean` (union/intersection/difference),
