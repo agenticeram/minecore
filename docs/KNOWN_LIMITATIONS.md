@@ -286,6 +286,22 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   axes, no strings, no plan contours of surfaces, no multi-section sheets.
   Use drawing sheets (below) for printed plans and sections.
 
+## 3D view tools (E-CD-04, 2026-11-29)
+
+- Clipping box (`minecore.viewtools`, CLI `view box-report`): one box at a
+  time, turned in plan only (no dip/plunge); the box faces are not capped, so
+  a clipped solid shows open edges in the view (its volume inside the box is
+  computed exactly by a boolean). Blocks are kept or dropped whole by their
+  centroid; partial block volumes are not reported. Mouse handles work only
+  for an unrotated box (azimuth 0); a rotated box is set by numbers.
+- Identify: a double-click picks the depth-buffer point under the cursor and
+  lists objects within the search distance; there is no rubber-band or
+  multi-object selection set, and selected objects cannot yet be edited from
+  the panel (only hidden). Hidden objects are a view setting, not saved in
+  the project.
+- Labels: no collision avoidance; many labels slow the view, so block labels
+  stop at a user limit.
+
 ## Drawing sheets (E-CD-05, 2026-11-29)
 
 - `minecore.sheets` (CLI `sheet plan|sections`, GUI Görünüm > Plan ve kesit

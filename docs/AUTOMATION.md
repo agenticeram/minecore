@@ -27,6 +27,16 @@ minecore-cli sheet plan P.mcproj --z 850 --model BM --attribute au --surface TOP
 
 The output lists each page's scale, grid and ground window and what was drawn.
 
+## 3D view tools
+
+```
+minecore-cli view box-report P.mcproj --box 451200 4423100 850 200 150 60 --azimuth 30 ^
+    --model BM --attribute au --density sg --drill komp/AU --dxf kutu.dxf
+minecore-cli view identify P.mcproj --at 451210.5 4423150 862 --tolerance 5 --model BM
+minecore-cli view labels P.mcproj --interval komp/AU --decimals 2 --minimum 0.5 ^
+    --depth-ticks 50 --bounds 451000 4423000 700 451500 4423400 1000 --out etiket.dxf
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
