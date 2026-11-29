@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (
 )
 
 from minecore import __version__, cli, solids, strings, surfaces
+from minecore import viewtools as vt
 from minecore.blockmodel import BlockModel, Grid
 from minecore.blockmodel.csvexport import export_block_model_csv
 from minecore.blockmodel.workflow import load_variograms
@@ -66,7 +67,7 @@ from minecore.drillholes.importer import (
     import_workbook,
 )
 from minecore.drillholes.workflow import composite_table, hole_geometry, save_composites
-from minecore.gui import command_line
+from minecore.gui import command_line, view3d
 from minecore.gui.issues_tr import rows as issue_rows
 from minecore.gui.layout import fit_to_screen
 from minecore.gui.resource import (
@@ -164,6 +165,16 @@ def block_mesh(grid: Grid, origin: Any) -> Any:
     return turned
 
 
+LABEL_COLOURS = {
+    "hole": "white",
+    "depth": "#b0bec5",
+    "interval": "#ffeb3b",
+    "string": "#fff59d",
+    "object": "#80cbc4",
+    "block": "#ffffff",
+}
+
+
 def in_slab(points: Any, axis: int, centre: float, width: float) -> Any:
     """Points whose coordinate on ``axis`` lies within ``width / 2`` of ``centre``."""
     return np.abs(np.asarray(points, float)[:, axis] - centre) <= 0.5 * width
@@ -227,7 +238,7 @@ class CompositeDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self) -> None:  # noqa: PLR0915 - builds the whole window
         super().__init__()
         self.project: Project | None = None
         self.db: DrillholeDatabase | None = None
@@ -266,8 +277,21 @@ class MainWindow(QMainWindow):
         bar.addStretch(1)
         layout.addLayout(bar)
         layout.addLayout(self._section_bar())
+        self.clip_bar = view3d.ClipBar()
+        self.clip_bar.changed.connect(self.redraw)
+        self.clip_bar.fit_requested.connect(lambda: self._guard(self.fit_clip_box))
+        self.clip_bar.report_requested.connect(lambda: self._guard(self.clip_report))
+        self.clip_bar.handles_toggled.connect(lambda on: self._guard(lambda: self._handles(on)))
+        layout.addWidget(self.clip_bar)
         self.view = _viewer(view_page)
         layout.addWidget(self.view, 1)
+        self._origin = np.zeros(3)
+        self.hidden: set[tuple[str, str]] = set()
+        self.label_options: vt.LabelOptions | None = None
+        self._scene_cache: tuple[Any, vt.Scene] | None = None
+        self._shown_blocks: Any = None
+        if hasattr(self.view, "track_click_position"):
+            self.view.track_click_position(self._picked, side="left", double=True)
         self.tabs.addTab(view_page, "3B Görünüm")
         self.issues = QTableWidget(0, 6)
         self.issues.setHorizontalHeaderLabels(["Önem", "Kod", "Tablo", "Kuyu", "Satır", "Açıklama"])
@@ -278,6 +302,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.data, "Tablo")
         self.setCentralWidget(self.tabs)
         self._command_dock()
+        self._selection_dock()
         self._menus()
         self.statusBar().showMessage("Bir proje oluşturun veya açın.")
 
@@ -298,6 +323,17 @@ class MainWindow(QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.command_dock)
         self.resizeDocks([self.command_dock], [170], Qt.Orientation.Vertical)
         self.command.write("MineCore komut satırı. Komut listesi için YARDIM yazın.")
+
+    def _selection_dock(self) -> None:
+        self.selection = view3d.SelectionPanel()
+        self.selection.hide_requested.connect(self.hide_object)
+        self.selection.show_all_requested.connect(self.show_all_objects)
+        self.selection.centre_box_requested.connect(self._centre_box_on_pick)
+        self.selection_dock = QDockWidget("Seçim (nesne bilgisi)", self)
+        self.selection_dock.setObjectName("selection")
+        self.selection_dock.setWidget(self.selection)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.selection_dock)
+        self.selection_dock.hide()
 
     def _section_bar(self) -> QHBoxLayout:
         sec = QHBoxLayout()
@@ -421,6 +457,16 @@ class MainWindow(QMainWindow):
             "Plan ve kesit paftası (ölçekli, antetli, kesit serisi)...",
             self.drawing_sheet,
         )
+        view.addSeparator()
+        action(view, "Kırpma kutusu aç / kapat", self.toggle_clip_box, "Ctrl+B")
+        action(view, "Kırpma kutusunu veriye sığdır", self.fit_clip_box)
+        action(view, "Kutu içi rapor (uzunluk, tenör, blok, alan, hacim)...", self.clip_report)
+        action(view, "Nesne tanımla (koordinatla; 3B'de çift tık)...", self.identify_dialog)
+        action(view, "Etiketler (kuyu, derinlik, tenör, kot, blok)...", self.edit_labels)
+        action(view, "Gizlenen nesneleri göster", self.show_all_objects)
+        sel = self.selection_dock.toggleViewAction()
+        sel.setText("Seçim paneli")
+        view.addAction(sel)
         view.addSeparator()
         toggle = self.command_dock.toggleViewAction()
         toggle.setText("Komut satırı")
@@ -1559,6 +1605,7 @@ class MainWindow(QMainWindow):
     def refresh(self) -> None:
         self.tree.clear()
         self.report = None
+        self._scene_cache = None
         if self.project is None:
             return
         root = QTreeWidgetItem([self.project.info.name, ""])
@@ -1779,48 +1826,316 @@ class MainWindow(QMainWindow):
         self.view.enable_parallel_projection()
         {0: self.view.view_yz, 1: self.view.view_xz, 2: self.view.view_xy}[sec[0]]()
 
+    # -- 3D view tools (clipping box, identify, labels) -----------------------
+
+    def clip_box(self) -> vt.ClipBox | None:
+        return self.clip_bar.box()
+
+    def _lines(self, points: Any) -> list[Any]:
+        """World polyline -> pieces inside the clipping box (all of it without a box)."""
+        box = self.clip_box()
+        pts = np.asarray(points, float)
+        return [pts] if box is None else vt.clip_polyline(pts, box)
+
+    def _mesh(self, vertices: Any, triangles: Any) -> tuple[Any, Any]:
+        box = self.clip_box()
+        if box is None:
+            return np.asarray(vertices, float), np.asarray(triangles)
+        return vt.clip_mesh(vertices, triangles, box)
+
+    def scene(self) -> vt.Scene:
+        """Project objects for picking, labels and the box report (cached; hidden left out)."""
+        project = self._need_project()
+        selected = self._selected_block_model()
+        key = (selected[0].name if selected else None, frozenset(self.hidden))
+        if self._scene_cache is None or self._scene_cache[0] != key:
+            hidden = self.hidden
+            scene = vt.Scene.load(
+                project,
+                db=self.db,
+                report=self.report,
+                model=key[0],
+                surfaces=[
+                    n for n in surfaces.surface_names(project) if ("surface", n) not in hidden
+                ],
+                solids=[n for n in solids.solid_names(project) if ("solid", n) not in hidden],
+                strings=[n for n in strings.string_names(project) if ("string", n) not in hidden],
+                drillholes=self.db is not None,
+            )
+            for kind, name in hidden:
+                if kind == "hole":
+                    scene.holes.pop(name, None)
+            self._scene_cache = (key, scene)
+        return self._scene_cache[1]
+
+    def toggle_clip_box(self) -> None:
+        bar = self.clip_bar
+        if not bar.enabled.isChecked() and all(s.value() == 0.0 for s in bar.centre):
+            self.fit_clip_box()
+            return
+        bar.enabled.setChecked(not bar.enabled.isChecked())
+
+    def fit_clip_box(self) -> None:
+        scene = self.scene()
+        pts: list[Any] = [np.asarray([g.collar]) for g in scene.holes.values()]
+        pts += [g.trace(10.0) for g in scene.holes.values()]
+        if scene.model is not None:
+            pts.append(scene.model.grid.corners())
+        pts += [s.points for s in scene.surfaces.values()]
+        pts += [s.vertices for s in scene.solids.values()]
+        pts += [st.points for items in scene.strings.values() for st in items]
+        box = vt.fit_box(pts, padding=1.0, azimuth=self.clip_bar.azimuth.value())
+        self.clip_bar.set_box(box, emit=False)
+        if self.clip_bar.enabled.isChecked():
+            self.redraw()
+        else:
+            self.clip_bar.enabled.setChecked(True)
+
+    def _density_choice(self, model: BlockModel) -> tuple[bool, str | float | None]:
+        names = ["(tonaj yok)", *model.attributes, "Sabit değer..."]
+        item, ok = QInputDialog.getItem(
+            self, "Kutu raporu", "Tonaj için yoğunluk (t/m3):", names, 0, False
+        )
+        if not ok:
+            return False, None
+        if item == "Sabit değer...":
+            value, ok = QInputDialog.getDouble(
+                self, "Kutu raporu", "Yoğunluk (t/m3):", 2.7, 0.001, 100.0, 3
+            )
+            return ok, value
+        return True, None if item == "(tonaj yok)" else item
+
+    def clip_report(
+        self, density: str | float | None = None, *, ask: bool = True
+    ) -> vt.BoxReport | None:
+        """Box report of the current box (also when the box is switched off)."""
+        scene = self.scene()
+        box = self.clip_bar.current()
+        drill: list[tuple[str, str]] = []
+        choice = self.color_by.currentText()
+        if " / " in choice:
+            table, fld = choice.split(" / ", 1)
+            if table in scene.intervals and fld in scene.intervals[table].numeric:
+                drill.append((table, fld))
+        selected = self._selected_block_model()
+        attribute = selected[1] if selected else None
+        if ask and selected is not None and attribute is not None:
+            ok, density = self._density_choice(selected[0])
+            if not ok:
+                return None
+        with self._busy("Kutu raporu hesaplanıyor..."):
+            report = vt.box_report(scene, box, drill=drill, attribute=attribute, density=density)
+        self.box_report_dialog = view3d.BoxReportDialog(scene, report, self)
+        self.box_report_dialog.show()
+        return report
+
+    def _handles(self, on: bool) -> None:
+        if not hasattr(self.view, "add_box_widget"):
+            return
+        self.view.clear_box_widgets()
+        if not on:
+            return
+        if self.clip_bar.azimuth.value() != 0.0:
+            self.clip_bar.azimuth.setValue(0.0)
+        if not self.clip_bar.enabled.isChecked():
+            self.fit_clip_box()
+        corners = self.clip_bar.current().corners() - self._origin
+        lo, hi = corners.min(axis=0), corners.max(axis=0)
+        bounds = [lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]]
+
+        def moved(box_mesh: Any) -> None:
+            b = np.asarray(box_mesh.bounds, float)
+            world_lo = np.array([b[0], b[2], b[4]]) + self._origin
+            world_hi = np.array([b[1], b[3], b[5]]) + self._origin
+            self.clip_bar.set_box(vt.ClipBox.from_bounds(world_lo, world_hi))
+
+        self.view.add_box_widget(
+            moved, bounds=bounds, factor=1.0, rotation_enabled=False, color="#ffffff"
+        )
+
+    def _picked(self, point: Any) -> None:
+        if point is None or self.project is None:
+            return
+        world = np.asarray(point, float) + self._origin
+        self._guard(lambda: self.identify_point(world))
+
+    def identify_point(self, world: Any) -> list[vt.Hit]:
+        """Show every object near a world point in the selection panel."""
+        p = np.asarray(world, float).reshape(3)
+        hits = vt.identify(self.scene(), p, self.selection.tolerance.value())
+        self.selection.show_hits((float(p[0]), float(p[1]), float(p[2])), hits)
+        self.selection_dock.show()
+        if hasattr(self.view, "add_mesh"):
+            import pyvista as pv  # noqa: PLC0415
+
+            marker = pv.PolyData((p - self._origin)[None, :])
+            self.view.add_mesh(
+                marker, color="#ff4081", point_size=14, render_points_as_spheres=True, name="pick"
+            )
+            self.view.render()
+        first = f"{view3d.KIND_TR.get(hits[0].kind, hits[0].kind)} {hits[0].name}" if hits else "-"
+        self.statusBar().showMessage(f"{len(hits)} nesne bulundu; en yakın: {first}")
+        return hits
+
+    def identify_dialog(self) -> None:
+        self._need_project()
+        text, ok = QInputDialog.getText(
+            self, "Nesne tanımla", "Nokta X Y Z (3B görünümde çift tıklamak da olur):"
+        )
+        if not ok or not text.strip():
+            return
+        values = [float(v.replace(",", ".")) for v in text.replace(";", " ").split()]
+        if len(values) != 3:
+            raise ValueError("Üç değer girin: X Y Z")
+        self.identify_point(values)
+
+    def _centre_box_on_pick(self) -> None:
+        if self.selection.point is None:
+            return
+        cur = self.clip_bar.current()
+        self.clip_bar.set_box(vt.ClipBox(self.selection.point, cur.size, cur.azimuth), emit=False)
+        if self.clip_bar.enabled.isChecked():
+            self.redraw()
+        else:
+            self.clip_bar.enabled.setChecked(True)
+
+    def hide_object(self, kind: str, name: str) -> None:
+        if kind == "block":
+            self.block_by.setCurrentIndex(0)
+            return
+        self.hidden.add((kind, name))
+        self.statusBar().showMessage(f"{view3d.KIND_TR.get(kind, kind)} {name} gizlendi.")
+        self.redraw()
+
+    def show_all_objects(self) -> None:
+        self.hidden.clear()
+        self.redraw()
+
+    def edit_labels(self) -> None:
+        self._need_project()
+        selected = self._selected_block_model()
+        attrs = list(selected[0].attributes) if selected is not None else []
+        dialog = view3d.LabelDialog(view3d.interval_choices(self), attrs, self.label_options, self)
+        self.label_dialog = dialog
+
+        def write() -> None:
+            path, _ = QFileDialog.getSaveFileName(
+                dialog, "Etiketleri kaydet", "etiketler.dxf", "DXF (*.dxf);;CSV (*.csv)"
+            )
+            if path:
+                opts, height = dialog.options(), dialog.text_height.value()
+                self._guard(lambda: self.write_labels(opts, Path(path), height))
+
+        dialog.write_button.clicked.connect(write)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self.label_options = None if dialog.cleared else dialog.options()
+        self.redraw()
+
+    def current_labels(self, options: vt.LabelOptions) -> tuple[list[vt.Label], list[str]]:
+        """Labels as the view shows them: inside the clipping box and the section slab."""
+        keep = self._shown_blocks if options.block_attribute else None
+        labels, notes = vt.make_labels(self.scene(), options, self.clip_box(), keep)
+        sec = self.section()
+        if sec is not None and labels:
+            near = in_slab(np.array([lb.position for lb in labels]), *sec)
+            labels = [lb for lb, k in zip(labels, near, strict=True) if k]
+        return labels, notes
+
+    def write_labels(self, options: vt.LabelOptions, path: Path, height: float = 2.5) -> int:
+        labels, _ = self.current_labels(options)
+        view3d.write_labels(labels, path, height)
+        self.statusBar().showMessage(f"{path}: {len(labels)} etiket yazıldı.")
+        return len(labels)
+
+    def _draw_labels(self) -> None:
+        if self.label_options is None or self.project is None:
+            return
+        labels, notes = self.current_labels(self.label_options)
+        for layer, colour in LABEL_COLOURS.items():
+            group = [lb for lb in labels if lb.layer == layer]
+            if not group:
+                continue
+            self.view.add_point_labels(
+                np.array([lb.position for lb in group]) - self._origin,
+                [lb.text for lb in group],
+                font_size=10 if layer in ("hole", "object") else 9,
+                point_size=4,
+                show_points=layer in ("hole", "depth"),
+                text_color=colour,
+                shape_opacity=0.0,
+                always_visible=True,
+                name=f"labels_{layer}",
+            )
+        if notes:
+            self.statusBar().showMessage("; ".join(notes))
+
+    def _draw_box(self) -> None:
+        import pyvista as pv  # noqa: PLC0415
+
+        box = self.clip_box()
+        if box is None:
+            return
+        edges = [pv.lines_from_points(e - self._origin) for e in box.edges()]
+        self.view.add_mesh(pv.merge(edges), color="#ffffff", line_width=1, opacity=0.6)
+
     def redraw(self) -> None:
         if not hasattr(self.view, "add_mesh"):
             return
-        import pyvista as pv  # noqa: PLC0415
-
         self.view.clear()
         self.view.add_axes()
+        self._shown_blocks = None
         geometry = (
             hole_geometry(self.db, self.report)
             if self.db is not None and self.report is not None
             else {}
         )
+        geometry = {h: g for h, g in geometry.items() if ("hole", h) not in self.hidden}
         model = self._selected_block_model()
         if geometry:
             origin = np.mean([g.collar for g in geometry.values()], axis=0)
         elif model is not None:
             origin = np.asarray(model[0].grid.origin)
+        elif self.project is not None and self._has_objects():
+            origin = self._object_origin()
         else:
             self.view.render()
             return
+        self._origin = np.asarray(origin, float)
         if model is not None:
             self._draw_blocks(model[0], model[1], origin)
         self._draw_surfaces(origin)
-        if not geometry:
-            self._section_camera()
-            self.view.reset_camera()
-            self.view.render()
-            return
-        traces = []
-        for g in geometry.values():
-            pts = g.trace() - origin
-            traces.append(pv.lines_from_points(pts))
-        trace_mesh = self._clip(pv.merge(traces), origin)
-        if trace_mesh.n_points:
-            self.view.add_mesh(trace_mesh, color="#9e9e9e", line_width=2)
+        self._draw_box()
+        if geometry:
+            self._draw_holes(geometry, origin)
+        self._draw_labels()
+        self._section_camera()
+        self.view.reset_camera()
+        self.view.render()
+
+    def _draw_holes(self, geometry: dict[str, Any], origin: Any) -> None:
+        import pyvista as pv  # noqa: PLC0415
+
+        traces = [
+            pv.lines_from_points(piece - origin)
+            for g in geometry.values()
+            for piece in self._lines(g.trace())
+        ]
+        if traces:
+            trace_mesh = self._clip(pv.merge(traces), origin)
+            if trace_mesh.n_points:
+                self.view.add_mesh(trace_mesh, color="#9e9e9e", line_width=2)
         collars = np.array([g.collar for g in geometry.values()])
         names = list(geometry)
+        near = np.ones(len(collars), bool)
         sec = self.section()
         if sec is not None:
-            near = in_slab(collars, *sec)
-            collars, names = collars[near], [n for n, k in zip(names, near, strict=True) if k]
-        if len(collars):
+            near &= in_slab(collars, *sec)
+        box = self.clip_box()
+        if box is not None:
+            near &= box.contains(collars)
+        collars, names = collars[near], [n for n, k in zip(names, near, strict=True) if k]
+        if len(collars) and self.label_options is None:
             self.view.add_point_labels(
                 collars - origin,
                 names,
@@ -1830,37 +2145,66 @@ class MainWindow(QMainWindow):
                 shape_opacity=0.0,
                 always_visible=True,
             )
+        elif len(collars) and not self.label_options.hole_names:  # type: ignore[union-attr]
+            self.view.add_points(collars - origin, color="white", point_size=6)
         choice = self.color_by.currentText()
         if " / " in choice:
             table_name, field_name = choice.split(" / ", 1)
             self._draw_intervals(geometry, table_name, field_name, origin)
-        self._section_camera()
-        self.view.reset_camera()
-        self.view.render()
 
-    def _draw_surfaces(self, origin: Any) -> None:
+    def _has_objects(self) -> bool:
+        assert self.project is not None
+        return bool(
+            surfaces.surface_names(self.project)
+            or solids.solid_names(self.project)
+            or strings.string_names(self.project)
+        )
+
+    def _object_origin(self) -> Any:
+        assert self.project is not None
+        for name in surfaces.surface_names(self.project):
+            return surfaces.load_surface(self.project, name).points.mean(axis=0)
+        for name in solids.solid_names(self.project):
+            return solids.load_solid(self.project, name).vertices.mean(axis=0)
+        for name in strings.string_names(self.project):
+            return strings.load_strings(self.project, name)[0].points.mean(axis=0)
+        return np.zeros(3)
+
+    def _draw_surfaces(self, origin: Any) -> None:  # noqa: PLR0912 - one pass per layer
         import pyvista as pv  # noqa: PLC0415
 
         if self.project is None:
             return
         for name in surfaces.surface_names(self.project):
+            if ("surface", name) in self.hidden:
+                continue
             surface = surfaces.load_surface(self.project, name)
-            tri = surface.triangles()
+            v, tri = self._mesh(surface.points, surface.triangles())
+            if not len(tri):
+                continue
             faces = np.column_stack([np.full(len(tri), 3), tri]).ravel()
-            mesh = pv.PolyData(surface.points - origin, faces=faces)
+            mesh = pv.PolyData(v - origin, faces=faces)
             self._add_surface_mesh(mesh, origin, color="#8d6e63", opacity=0.45, show_edges=False)
         for name in strings.string_names(self.project):
+            if ("string", name) in self.hidden:
+                continue
             for st in strings.load_strings(self.project, name):
-                pts = st.points - origin
+                pts = st.points
                 if st.closed:
                     pts = np.vstack([pts, pts[:1]])
-                line = self._clip(pv.lines_from_points(pts), origin)
-                if line.n_points:
-                    self.view.add_mesh(line, color="#ffeb3b", line_width=2)
+                for piece in self._lines(pts):
+                    line = self._clip(pv.lines_from_points(piece - origin), origin)
+                    if line.n_points:
+                        self.view.add_mesh(line, color="#ffeb3b", line_width=2)
         for name in solids.solid_names(self.project):
+            if ("solid", name) in self.hidden:
+                continue
             solid = solids.load_solid(self.project, name)
-            faces = np.column_stack([np.full(len(solid.triangles), 3), solid.triangles]).ravel()
-            mesh = pv.PolyData(solid.vertices - origin, faces=faces)
+            v, tri = self._mesh(solid.vertices, solid.triangles)
+            if not len(tri):
+                continue
+            faces = np.column_stack([np.full(len(tri), 3), tri]).ravel()
+            mesh = pv.PolyData(v - origin, faces=faces)
             self._add_surface_mesh(
                 mesh, origin, color="#26a69a", opacity=0.35, show_edges=True, edge_color="#004d40"
             )
@@ -1905,6 +2249,10 @@ class MainWindow(QMainWindow):
         sec = self.section()
         if sec is not None:
             keep &= in_slab(grid.centroids(), *sec)
+        box = self.clip_box()
+        if box is not None:
+            keep &= box.contains(grid.centroids())
+        self._shown_blocks = keep
         self.view.add_mesh(image.outline(), color="#757575", line_width=1)
         if not keep.any():
             self.statusBar().showMessage(f"{attr}: sınır tenör üstünde blok yok.")
@@ -1963,11 +2311,12 @@ class MainWindow(QMainWindow):
             ends = geometry[hole].at(np.array([start[i], end[i]]))
             if sec is not None and not in_slab(ends.mean(axis=0, keepdims=True), *sec)[0]:
                 continue
-            ends = ends - origin
-            base = len(points)
-            points.extend(ends)
-            lines.extend([2, base, base + 1])
-            scalars.append(values[i])
+            for piece in self._lines(ends):
+                local = piece[[0, -1]] - origin
+                base = len(points)
+                points.extend(local)
+                lines.extend([2, base, base + 1])
+                scalars.append(values[i])
         if not points:
             return
         mesh = pv.PolyData(np.array(points), lines=np.array(lines))

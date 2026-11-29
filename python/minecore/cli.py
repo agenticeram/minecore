@@ -24,6 +24,7 @@ from minecore import (
     cli_strings,
     cli_survey,
     cli_tools,
+    cli_view,
     coords,
     script,
 )
@@ -165,6 +166,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tre
     cli_strings.add_parsers(commands)
     cli_tools.add_parsers(commands)
     cli_sheets.add_parsers(commands)
+    cli_view.add_parsers(commands)
     _add_run_parser(commands)
     return parser
 
@@ -390,6 +392,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_strings.HANDLERS,
         **cli_tools.HANDLERS,
         **cli_sheets.HANDLERS,
+        **cli_view.HANDLERS,
     }
     if args.command in handlers:
         try:

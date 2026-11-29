@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-11-29 (architect, thread "Sıradaki eksik özelliği ekle").
+Updated: 2026-11-29 (architect, thread "3B görünüm eksiklerini tamamla").
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,6 +14,31 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-11-29 (later): 3D view gaps, E-CD-04 (`minecore.viewtools`, GUI
+  `gui/view3d.py`). Clipping box: centre, full lengths, plan azimuth (block
+  model convention); exact clipping of polylines (Liang-Barsky) and triangle
+  meshes (Sutherland-Hodgman against the six faces, not capped), blocks by
+  centroid. Box report: drillhole length, sample intervals with the length
+  inside and length-weighted mean/min/max, blocks (count, volume, mean,
+  tonnes from a density attribute or constant), surface true/plan area,
+  solid volume inside (exact Manifold intersection with the box) and shell
+  area, string length; DXF of the clipped geometry. Identify: every object
+  within a tolerance of a 3D point, nearest first (block with all
+  attributes and ijk; hole depth with the interval rows of every table at
+  that depth; exact nearest point on surface/solid triangles, surface z and
+  dz, inside-solid test; string segment, vertex, chainage). Labels: hole
+  names, end-of-hole depth, depth ticks, interval values (decimals, minimum),
+  string names and vertex elevations, surface/solid names, block values
+  (limit), limited to the box and the section slab; DXF TEXT or CSV. GUI:
+  clipping-box row under the section bar (fit to data, box-widget handles
+  for azimuth 0, report), double-click in the 3D view = identify into the
+  "Seçim" dock (hide object, show all, move box here), Görünüm > Etiketler.
+  CLI `view box-report|identify|labels`; command words KUTU, KUTUSIGDIR,
+  KUTURAPOR, TANIMLA, ETIKET, GOSTER. Tests `tests/python/test_viewtools.py`
+  (rotated box chord 4*sqrt2, plane/tilted-plane areas, triangle closest-point
+  regions, interval length-weighted mean, cube/box overlap 125 m3, CLI) and
+  `tests/python/gui/test_view3d.py`. Next in P1: open formats (E-CD-06),
+  macros (E-CD-07), several viewports per sheet.
 - 2026-11-29: drawing sheets, E-CD-05 / catalogue TP04 (`minecore.sheets`).
   ISO A4-A0 pages, landscape or portrait, at a true scale (user's or the
   smallest standard scale that fits; one scale for all pages of a run):

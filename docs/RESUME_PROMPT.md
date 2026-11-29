@@ -9,7 +9,8 @@ tools: contours, slope/aspect, profiles, intersection lines (OC10), and
 grid <-> TIN (E-CD-02 complete), and exact solid booleans, plane/surface
 cuts and solid properties (E-CD-03, ADR-0012), and (2026-11-29) drawing
 sheets at true scale with title block, grid, scale bar, section series and
-index (E-CD-05); see `docs/SESSION_HANDOFF.md`.
+index (E-CD-05), and 3D view tools: exact clipping box with a box report,
+identify by double-click, 3D labels (E-CD-04); see `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)
 
