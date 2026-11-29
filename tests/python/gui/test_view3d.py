@@ -29,7 +29,7 @@ def qapp() -> QApplication:
     return app
 
 
-def test_clip_identify_labels(qapp: QApplication, tmp_path: Path) -> None:
+def test_clip_identify_labels(qapp: QApplication, tmp_path: Path) -> None:  # noqa: PLR0915
     window = MainWindow()
     project = Project.create(tmp_path / "p.mcproj", "p")
     window._set_project(project)
@@ -39,11 +39,11 @@ def test_clip_identify_labels(qapp: QApplication, tmp_path: Path) -> None:
     geo = window.scene().holes
     hole, g = next(iter(geo.items()))
     collar = np.asarray(g.collar)
-    grid = Grid(tuple(collar - 50.0), (10.0, 10.0, 10.0), (10, 10, 10))  # type: ignore[arg-type]
+    grid = Grid(tuple(collar - 50.0), (10.0, 10.0, 10.0), (10, 10, 10))
     BlockModel.create(window.project, "BM", grid).set_attributes(
         {"au": grid.centroids()[:, 2] * 0 + 1.5}, {}, "au"
     )
-    save_solid(window.project, "kutu", ClipBox(tuple(collar), (20.0, 20.0, 20.0)).solid())  # type: ignore[arg-type]
+    save_solid(window.project, "kutu", ClipBox(tuple(collar), (20.0, 20.0, 20.0)).solid())
     window.refresh()
     window.block_by.setCurrentText("BM / au")
 
@@ -53,7 +53,7 @@ def test_clip_identify_labels(qapp: QApplication, tmp_path: Path) -> None:
     assert box is not None
     assert box.contains(collar[None, :])[0]
 
-    window.clip_bar.set_box(ClipBox(tuple(collar - [0, 0, 20]), (40.0, 40.0, 40.0)))  # type: ignore[arg-type]
+    window.clip_bar.set_box(ClipBox(tuple(collar - [0, 0, 20]), (40.0, 40.0, 40.0)))
     report = window.clip_report(density=2.5, ask=False)
     assert report is not None
     assert report.blocks == 4 * 4 * 4
