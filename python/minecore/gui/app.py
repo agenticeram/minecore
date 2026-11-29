@@ -326,6 +326,10 @@ class MainWindow(QMainWindow):
         print_btn = QPushButton("Kesiti yazdır (PDF/PNG)...")
         print_btn.clicked.connect(lambda: self._guard(self.print_section))
         sec.addWidget(print_btn)
+        sheet_btn = QPushButton("Ölçekli pafta...")
+        sheet_btn.setToolTip("Antetli, ölçekli plan / kesit / kesit serisi paftası")
+        sheet_btn.clicked.connect(lambda: self._guard(self.drawing_sheet))
+        sec.addWidget(sheet_btn)
         sec.addStretch(1)
         return sec
 
@@ -412,6 +416,12 @@ class MainWindow(QMainWindow):
         action(pit, "Tasarım rezervi (basamak basamak) ve yüzeyler arası hacim...", self.reserves)
         action(pit, "Ölçme: stok hacmi ve ay sonu ilerleme...", self.survey)
         view = self.menuBar().addMenu("&Görünüm")
+        action(
+            view,
+            "Plan ve kesit paftası (ölçekli, antetli, kesit serisi)...",
+            self.drawing_sheet,
+        )
+        view.addSeparator()
         toggle = self.command_dock.toggleViewAction()
         toggle.setText("Komut satırı")
         toggle.setShortcut("Ctrl+9")
@@ -1422,6 +1432,11 @@ class MainWindow(QMainWindow):
 
         GradeControlDialog(self._need_project(), self).exec()
         self.refresh()
+
+    def drawing_sheet(self) -> None:
+        from minecore.gui.sheets import SheetDialog  # noqa: PLC0415
+
+        SheetDialog(self._need_project(), self, self.db).exec()
 
     def reserves(self) -> None:
         from minecore.gui.reserves import ReservesDialog  # noqa: PLC0415

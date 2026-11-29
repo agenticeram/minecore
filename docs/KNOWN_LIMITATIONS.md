@@ -284,6 +284,25 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   drillhole traces and samples in the slab, surface and solid cuts, on A3.
   No title block/legend template, no scale bar or grid annotations beyond the
   axes, no strings, no plan contours of surfaces, no multi-section sheets.
+  Use drawing sheets (below) for printed plans and sections.
+
+## Drawing sheets (E-CD-05, 2026-11-29)
+
+- `minecore.sheets` (CLI `sheet plan|sections`, GUI Görünüm > Plan ve kesit
+  paftası, command word PAFTA): ISO A4-A0 pages at a true scale with title
+  block, coordinate grid (lines or crosses), scale bar, north arrow, legend,
+  colour classes, key plan, section index and section series (one scale for
+  all pages, multi-page PDF or one PNG/SVG per page).
+- Not yet: several viewports on one page (plan and section side by side),
+  user title-block templates or logos, rotated (non north-up) plans, a plan
+  view looking along a rotated block model's axes, hatching/fill patterns,
+  label collision avoidance (hole and contour labels can overlap), DXF/DWG
+  paper-space output, block model values as text on the sheet, sections that
+  bend at vertices (a section is one straight line), plans of solids without
+  a level show silhouette edges (edges between up- and down-facing
+  triangles), not an exact projected outline.
+- Strings, hole traces and samples are clipped exactly to the slab and
+  projected onto the plane; strings crossing a section are marked with x.
 
 ## Surfaces
 

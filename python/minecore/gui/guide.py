@@ -53,6 +53,11 @@ GUIDE = """
    örnekleme yok); normal yönünde öteleme; yumuşatma (düzlem bozulmaz, en çok değişimi
    siz sınırlarsınız); inceltme (her nokta sizin düşey toleransınız içinde kalır);
    ESRI ASCII ızgaradan yüzey ve yüzeyden ızgara.
+   **Görünüm > Plan ve kesit paftası** (komut PAFTA, CLI `sheet plan|sections`): A4-A0
+   kağıda gerçek ölçekte (1:500, 1:1000 ... ya da sığan en küçük standart ölçek) antetli
+   pafta: koordinat ızgarası, ölçek çubuğu, kuzey oku, lejant, renk sınıfları. Kesit
+   herhangi bir azimutta olabilir (çizgiden de alınır); kesit serisi (ör. her 25 m'de
+   bir) tek PDF'te, ilk sayfada kesit indeksi planı, her kesitte anahtar plan.
 3. **Blok Modeli > Tenör kestirimi**: NN, IDW, sıradan kriging (OK) veya basit kriging
    (SK; ortalama bilinen kabul edilir, varsayılanı üst kesilmiş örneklerin ortalamasıdır).
    İsteğe bağlı domen katısı, yalnız kaya blokları ve üst kesme. Domenleri sırayla aynı

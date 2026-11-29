@@ -17,7 +17,16 @@ from collections.abc import Sequence
 from importlib.metadata import version
 from typing import Any, TextIO
 
-from minecore import _core, cli_modelling, cli_strings, cli_survey, cli_tools, coords, script
+from minecore import (
+    _core,
+    cli_modelling,
+    cli_sheets,
+    cli_strings,
+    cli_survey,
+    cli_tools,
+    coords,
+    script,
+)
 from minecore._core import MineCoreError
 from minecore.jobs import CancelledError
 from minecore.project import Project
@@ -88,7 +97,7 @@ def _add_run_parser(commands: Any) -> None:
     run.add_argument("--keep-going", action="store_true", help="continue after a failed command")
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tree
     """Build the top-level argument parser."""
     parser = argparse.ArgumentParser(
         prog="minecore",
@@ -155,6 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_survey.add_parsers(commands)
     cli_strings.add_parsers(commands)
     cli_tools.add_parsers(commands)
+    cli_sheets.add_parsers(commands)
     _add_run_parser(commands)
     return parser
 
@@ -379,6 +389,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_survey.HANDLERS,
         **cli_strings.HANDLERS,
         **cli_tools.HANDLERS,
+        **cli_sheets.HANDLERS,
     }
     if args.command in handlers:
         try:

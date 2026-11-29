@@ -15,6 +15,18 @@ can do the work without clicking (no screen control needed).
   (`stats`, `xval`, `blast`, `dump`, `contents`, `bm report`, `info`, ...).
 - Exit code 0 is success; errors go to standard error.
 
+## Printed plans and sections
+
+```
+minecore-cli sheet sections P.mcproj --start 451000 4423000 --azimuth 90 --length 800 ^
+    --spacing 25 --count 20 --index --model BM --attribute au --classes 0.3 0.5 1 ^
+    --surface TOPO --solid CEVHER --drill komp/AU --width 25 --scale 2000 --out kesitler.pdf
+minecore-cli sheet plan P.mcproj --z 850 --model BM --attribute au --surface TOPO ^
+    --contour-interval 5 --strings BASAMAK --scale 1000 --paper A1 --out plan850.pdf
+```
+
+The output lists each page's scale, grid and ground window and what was drawn.
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
