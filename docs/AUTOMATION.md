@@ -37,6 +37,17 @@ minecore-cli view labels P.mcproj --interval komp/AU --decimals 2 --minimum 0.5 
     --depth-ticks 50 --bounds 451000 4423000 700 451500 4423400 1000 --out etiket.dxf
 ```
 
+## Point clouds (drone, laser scanner)
+
+```
+minecore-cli cloud import P.mcproj drone.laz --name DRONE --thin 0.5
+minecore-cli cloud clean P.mcproj DRONE --neighbours 8 --std 3 --save TEMIZ
+minecore-cli cloud ground P.mcproj TEMIZ --slope 0.6 --window 18 --save ZEMIN
+minecore-cli cloud surface P.mcproj ZEMIN --cell 1 --max-edge 10 --save TOPO_ARALIK
+minecore-cli cloud compare P.mcproj ZEMIN PIT_TASARIM --tolerance 0.3 ^
+    --limits -1 -0.3 0.3 1 --cell 2 --asc sapma.asc --save SAPMA --json
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
