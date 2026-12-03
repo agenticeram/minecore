@@ -1,6 +1,6 @@
 # MineCore — resume file (devam dosyası)
 
-Updated: 2026-11-29. Repository state at this date: `main` includes
+Updated: 2026-12-03. Repository state at this date: `main` includes
 PR #60 (survey surfaces and volumes, catalogue OC06/OC07), CI green on Windows and Linux, tag `v0.1.0`.
 Later work: stockpile volume and month-end survey (OC08/OC09), string tools
 (E-CD-01), command line and `minecore-cli.exe`, and (2026-11-27) surface
@@ -10,7 +10,9 @@ grid <-> TIN (E-CD-02 complete), and exact solid booleans, plane/surface
 cuts and solid properties (E-CD-03, ADR-0012), and (2026-11-29) drawing
 sheets at true scale with title block, grid, scale bar, section series and
 index (E-CD-05), and 3D view tools: exact clipping box with a box report,
-identify by double-click, 3D labels (E-CD-04); see `docs/SESSION_HANDOFF.md`.
+identify by double-click, 3D labels (E-CD-04), and (2026-12-03) point
+clouds: LAS/LAZ, cleaning, ground filter, cloud to surface, deviation from a
+design (OC11, OC14, ADR-0013); see `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)
 

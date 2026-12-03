@@ -20,6 +20,7 @@ from typing import Any, TextIO
 from minecore import (
     _core,
     cli_modelling,
+    cli_pointcloud,
     cli_sheets,
     cli_strings,
     cli_survey,
@@ -167,6 +168,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tre
     cli_tools.add_parsers(commands)
     cli_sheets.add_parsers(commands)
     cli_view.add_parsers(commands)
+    cli_pointcloud.add_parsers(commands)
     _add_run_parser(commands)
     return parser
 
@@ -393,6 +395,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_tools.HANDLERS,
         **cli_sheets.HANDLERS,
         **cli_view.HANDLERS,
+        **cli_pointcloud.HANDLERS,
     }
     if args.command in handlers:
         try:
