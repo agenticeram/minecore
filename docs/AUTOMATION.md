@@ -46,6 +46,18 @@ minecore-cli cloud ground P.mcproj TEMIZ --slope 0.6 --window 18 --save ZEMIN
 minecore-cli cloud surface P.mcproj ZEMIN --cell 1 --max-edge 10 --save TOPO_ARALIK
 minecore-cli cloud compare P.mcproj ZEMIN PIT_TASARIM --tolerance 0.3 ^
     --limits -1 -0.3 0.3 1 --cell 2 --asc sapma.asc --save SAPMA --json
+
+## GIS layers and licence boundary
+
+```
+minecore-cli gis layers sinir.gpkg
+minecore-cli gis import P.mcproj ruhsat.kml ruhsat_cbs --layer-field name
+minecore-cli gis export P.mcproj kuyular.shp --collars --traces --crs EPSG:23036
+minecore-cli licence import P.mcproj R1 --corners kose.txt --crs EPSG:23036 --order yx ^
+    --number "IR 12345"
+minecore-cli licence corners P.mcproj R1 --crs EPSG:5254
+minecore-cli licence check P.mcproj R1 --safety 20 --model BM --select pit --density 2.7 ^
+    --csv ruhsat_kontrol.csv --dxf disari.dxf
 ```
 
 ## Many commands quickly
