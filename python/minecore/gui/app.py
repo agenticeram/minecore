@@ -461,6 +461,7 @@ class MainWindow(QMainWindow):
         action(pit, "Basamak, berm ve genel şev açısı; Q tahkimat...", self.slope_geometry)
         action(pit, "Şev duraylılığı: düzlemsel kayma (FS, su, deprem, bulon)...", self.planar)
         action(pit, "Şev izleme: prizma/GNSS hız, ters hız, TARP...", self.slope_monitor)
+        action(pit, "İnklinometre: yer değiştirme profilleri, kayma zonları...", self.inclinometer)
         action(
             pit,
             "Patlatma tahmini: parçalanma, titreşim, hava şoku, taş fırlaması...",
@@ -1669,6 +1670,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.geotech import GeotechDialog  # noqa: PLC0415
 
         GeotechDialog(self).exec()
+
+    def inclinometer(self) -> None:
+        from minecore.gui.inclinometer import InclinometerDialog  # noqa: PLC0415
+
+        InclinometerDialog(self).exec()
 
     def slope_monitor(self) -> None:
         from minecore.gui.slopemonitor import SlopeMonitorDialog  # noqa: PLC0415

@@ -27,7 +27,7 @@ Terzaghi weighting and kinematic analysis (JT01-JT05), and rock mass
 classification: RMR89, Q, GSI, SMR, Hoek-Brown (JT07/JT08/JT10), and
 plane failure limit equilibrium (JT19), and slope monitoring: prism/GNSS
 velocity, inverse velocity, TARP (JT42-JT44), slope angle design and Q
-support quantities (JT23/JT39); see
+support quantities (JT23/JT39), inclinometer reduction (JT46); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

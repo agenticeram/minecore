@@ -22,6 +22,7 @@ from minecore import (
     cli_blastperf,
     cli_geotech,
     cli_gis,
+    cli_inclinometer,
     cli_modelling,
     cli_monitor,
     cli_pointcloud,
@@ -176,6 +177,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tre
     cli_gis.add_parsers(commands)
     cli_blastperf.add_parsers(commands)
     cli_monitor.add_parsers(commands)
+    cli_inclinometer.add_parsers(commands)
     cli_geotech.add_parsers(commands)
     _add_run_parser(commands)
     return parser
@@ -407,6 +409,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_gis.HANDLERS,
         **cli_blastperf.HANDLERS,
         **cli_monitor.HANDLERS,
+        **cli_inclinometer.HANDLERS,
         **cli_geotech.HANDLERS,
     }
     if args.command in handlers:
