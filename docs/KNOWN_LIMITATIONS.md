@@ -595,8 +595,8 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   the surface normal; walls and overhangs (underground scans) need normal
   distances (OC16). Volumes from the deviation grid use the mean dz of the
   points in each cell times the full cell area.
-- Discontinuity extraction (OC15 rest), drone ground control accuracy (OC12)
-  and orthophotos (OC13) are not done; bench crest/toe lines are (below). The 3D view draws at
+- Discontinuity extraction (OC15 rest) and orthophotos (OC13) are not done;
+  bench crest/toe lines and check point accuracy (OC12) are (below). The 3D view draws at
   most one million points and cannot pick a single point.
 - Catalogue validation numbers for OC11/OC14 (owner's file
   `09_olcme_cbs.txt`) could not be read this session; tests use synthetic
@@ -708,3 +708,15 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Check point accuracy (catalogue OC12)
+- Only the accuracy report: MineCore does not do the photogrammetric
+  adjustment (bundle block, GCP weighting); the product comes from the
+  drone software. Points are matched by name; there is no automatic GCP
+  target detection on images.
+- Surface mode is vertical only (DSM elevation at the point minus its
+  surveyed height); horizontal accuracy needs points picked on the product.
+- NSSDA 95 % values assume normally distributed errors without bias; a
+  large mean (systematic error) is reported but not removed. The 3 x RMSE
+  blunder test cannot flag anything with fewer than 10 points (one error
+  can be at most sqrt(n) x RMSE).
+- No vegetated / non-vegetated split (ASPRS VVA); limits are the user's.

@@ -474,6 +474,7 @@ class MainWindow(QMainWindow):
         action(pit, "Ölçme: kodlu saha verisi al, otomatik çizim ve yüzey...", self.field_survey)
         action(pit, "Ölçme: aplikasyon noktaları ve aplikasyon kontrolü...", self.stakeout)
         action(pit, "Ölçme: basamak üst/alt kenarı çıkar, tasarım kontrolü...", self.bench_lines)
+        action(pit, "Ölçme: kontrol noktası doğruluğu (drone, lidar, DSM)...", self.accuracy)
         action(pit, "Yeraltı tarama: galeri profili, aşırı/eksik kazı...", self.drive_scan)
         action(pit, "Yeraltı tarama: pano dilüsyonu, ELOS...", self.stope_scan)
         action(
@@ -1594,6 +1595,11 @@ class MainWindow(QMainWindow):
 
     def stakeout(self) -> None:
         self._field_survey("stakeout")
+
+    def accuracy(self) -> None:
+        from minecore.gui.accuracy import AccuracyDialog  # noqa: PLC0415
+
+        AccuracyDialog(self._need_project(), self).exec()
 
     def bench_lines(self) -> None:
         from minecore.gui.benchlines import BenchLinesDialog  # noqa: PLC0415

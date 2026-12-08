@@ -8,6 +8,9 @@
     minecore survey traverse poligon.txt --unit gon --rule compass --csv p.csv
     minecore survey adjust ag.txt --unit gon --dir-sigma 10 --dist-sigma 3 --ppm 2 \\
         --alpha 0.05 --alpha-w 0.001 --csv sonuc.csv --dxf elips.dxf
+    minecore survey accuracy P.mcproj kontrol.csv --measured model.csv \\
+        --h-limit 0.05 --v-limit 0.08 --csv dogruluk.csv
+    minecore survey accuracy P.mcproj kontrol.csv --surface DSM --v-limit 0.08
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from minecore import strings, surfaces
 from minecore.blockmodel import BlockModel
 from minecore.io.dxf import Polyline, Text, write_dxf
 from minecore.project import Project
+from minecore.survey import accuracy as acc
 from minecore.survey import benches as bn
 from minecore.survey import excavation as ex
 from minecore.survey import fieldcodes as fc
@@ -160,6 +164,16 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - one argument per line
     )
     rp.add_argument("--pdf", help="write the report as PDF")
     rp.add_argument("--txt", help="write the report as text")
+    ac = cmds.add_parser("accuracy", help="check point accuracy of a drone/lidar product")
+    ac.add_argument("project")
+    ac.add_argument("reference", help="surveyed check points (delimited or .gsi)")
+    src = ac.add_mutually_exclusive_group(required=True)
+    src.add_argument("--measured", help="the same points measured on the product")
+    src.add_argument("--surface", help="DSM/DTM surface: vertical check only")
+    ac.add_argument("--columns", default="name,y,x,z", help="column order of both files")
+    ac.add_argument("--h-limit", type=float, help="RMSE_r limit, m (pass/fail)")
+    ac.add_argument("--v-limit", type=float, help="RMSE_z limit, m (pass/fail)")
+    ac.add_argument("--csv", help="write the per-point error table")
     st = cmds.add_parser("stockpile", help="pile volume and tonnes inside a toe outline")
     st.add_argument("project")
     st.add_argument("pile", help="surveyed pile surface")
@@ -651,6 +665,20 @@ def _report(project: Project, args: argparse.Namespace, out: TextIO) -> None:
         Path(args.txt).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _accuracy(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    ref = fc.read_field_file(args.reference, args.columns)
+    if args.measured:
+        rep = acc.check(ref, measured=fc.read_field_file(args.measured, args.columns))
+    else:
+        rep = acc.check(ref, surface=surfaces.load_surface(project, args.surface))
+    for line in acc.report_lines(rep, args.h_limit, args.v_limit):
+        out.write(line + "\n")
+    if args.csv:
+        with Path(args.csv).open("w", newline="", encoding="utf-8") as fh:
+            csv.writer(fh).writerows(acc.table_rows(rep))
+        out.write(f"{args.csv}: {rep.n} points\n")
+
+
 def survey_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.sv_command == "traverse":
         _traverse(args, out)
@@ -664,6 +692,7 @@ def survey_command(args: argparse.Namespace, out: TextIO) -> int:
         "report": _report,
         "benches": _benches,
         "drive-scan": _drive_scan,
+        "accuracy": _accuracy,
         "stope-scan": _stope_scan,
         "field": _field,
         "stakeout": _stakeout,

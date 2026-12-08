@@ -114,6 +114,14 @@ minecore-cli surface crest-toe proje.mcproj TARAMA --face-angle 45 --min-length 
     --design tasarim --crest-layers TEPE --toe-layers TOPUK --tolerance 0.5 --csv kontrol.csv
 ```
 
+## Check point accuracy (drone, lidar, DSM)
+
+```
+minecore-cli survey accuracy proje.mcproj kontrol.csv --measured model.csv ^
+    --h-limit 0.05 --v-limit 0.08 --csv dogruluk.csv
+minecore-cli survey accuracy proje.mcproj kontrol.csv --surface DSM --v-limit 0.08
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
