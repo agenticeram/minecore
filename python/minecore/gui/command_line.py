@@ -227,6 +227,12 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("TENORKONTROL", "Tenör kontrolü (patlatma delikleri)", "grade_control"),
     ("REZERV", "Tasarım rezervi, yüzeyler arası hacim", "reserves"),
     ("OLCME", "Stok hacmi ve ay sonu ilerleme", "survey"),
+    ("POLIGON", "Poligon hesabı: açı ve koordinat kapanması, dağıtım", "traverse_calc"),
+    (
+        "DENGELE",
+        "En küçük kareler ağ dengelemesi, hata elipsleri, uyuşumsuz ölçü",
+        "network_adjust",
+    ),
     ("RUHSAT", "Ruhsat sınırı, alanı ve sınır kontrolü (emniyet mesafesi)", "licence"),
     ("CBS", "CBS katmanları al / ver: SHP, GPKG, KML, GeoJSON", "gis_layers"),
     ("PANO", "Pano zarfı ve pano seçimi", "stopes"),

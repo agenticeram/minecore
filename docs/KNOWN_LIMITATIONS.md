@@ -620,3 +620,14 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   distance outside is taken at vertices and points every `step` m (exact
   for the clearance inside and for lengths, areas and solid volumes); blocks
   are judged by their centroid.
+
+## Survey computations (catalogue OC02, OC03)
+
+- Network adjustment is 2D only: no levelling or trigonometric heights, no
+  3D networks, no free (minimally constrained) networks; control points are
+  held fixed, not weighted.
+- Observations must be horizontal grid distances and directions: slope
+  reduction, atmospheric correction and the projection scale factor are
+  applied by the user before input.
+- Raw total station / GNSS formats are not read (OC04); the observation file
+  is MineCore's own simple text format.
