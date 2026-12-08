@@ -79,6 +79,15 @@ minecore-cli survey stake-check proje.mcproj aplike.csv tasarim --surface tasari
     --plan-tol 0.05 --z-tol 0.05 --csv kontrol.csv
 ```
 
+## Underground scans: drive over/underbreak, stope dilution
+
+```
+minecore-cli survey drive-scan proje.mcproj tarama eksen --width 5 --wall 4 --rise 1 ^
+    --interval 5 --slice 0.5 --search 1.5 --save tarama_profil --csv kesitler.csv
+minecore-cli survey stope-scan proje.mcproj pano_tasarim pano_cms --hw-dip-dir 90 ^
+    --cell 0.25 --density 2.8 --csv elos.csv
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
