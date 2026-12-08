@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-29",
+  "updated": "2026-12-08",
   "current_milestone": "P1",
   "milestones": [
     {
@@ -25,7 +25,7 @@
       "id": "P1",
       "title": "Platform and CAD kernel",
       "status": "IN_PROGRESS",
-      "evidence": "Partial: strings editor, surfaces with breaklines/DXF, solid verify/repair (from M3, M11); surface tools: exact contours with index labels, slope/aspect classes and ESRI ASCII rasters, profiles, surface intersection lines, vertical offset (OC10, E-CD-02 part, 2026-11-27); surface merge (upper/lower envelope, patch), normal offset, smoothing, decimation, ESRI ASCII grid <-> TIN (E-CD-02 complete, 2026-11-28); exact solid booleans (Manifold kernel, ADR-0012), plane cut with section outline, exact surface cut, volume/area/centroid; analytic cube/sphere-lens/nested tests, 1M-triangle boolean about 2 s (E-CD-03, 2026-11-28); drawing sheets at true scale: title block, grid, scale bar, north arrow, legend, colour classes, oblique sections, section series with index plan and key plan, multi-page PDF (E-CD-05, TP04, 2026-11-29); 3D view tools: exact clipping box with box report (lengths, length-weighted grades, blocks, areas, exact solid volume), identify by double-click, 3D labels to DXF/CSV (E-CD-04, 2026-11-29)"
+      "evidence": "Partial: strings editor, surfaces with breaklines/DXF, solid verify/repair (from M3, M11); surface tools: exact contours with index labels, slope/aspect classes and ESRI ASCII rasters, profiles, surface intersection lines, vertical offset (OC10, E-CD-02 part, 2026-11-27); surface merge (upper/lower envelope, patch), normal offset, smoothing, decimation, ESRI ASCII grid <-> TIN (E-CD-02 complete, 2026-11-28); exact solid booleans (Manifold kernel, ADR-0012), plane cut with section outline, exact surface cut, volume/area/centroid; analytic cube/sphere-lens/nested tests, 1M-triangle boolean about 2 s (E-CD-03, 2026-11-28); drawing sheets at true scale: title block, grid, scale bar, north arrow, legend, colour classes, oblique sections, section series with index plan and key plan, multi-page PDF (E-CD-05, TP04, 2026-11-29); 3D view tools: exact clipping box with box report (lengths, length-weighted grades, blocks, areas, exact solid volume), identify by double-click, 3D labels to DXF/CSV (E-CD-04, 2026-11-29); GIS layers (Shapefile, GeoPackage, KML, GeoJSON) and licence boundaries with areas and an outside/safety-distance check (OC17, OC18, E-CD-06 part, 2026-12-08)"
     },
     {
       "id": "P2",
@@ -278,6 +278,14 @@
     {
       "id": "T-016",
       "state": "BACKLOG (ChatGPT kriging references)"
+    },
+    {
+      "id": "OC17-OC18",
+      "state": "SUBMITTED: branch claude/project-thread-iciy0v (GIS layers, licence check)"
+    },
+    {
+      "id": "OC11-OC14",
+      "state": "branch claude/project-thread-uy0ncr pushed 2026-12-03, no PR yet (point clouds)"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

@@ -578,3 +578,22 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - No coloured map of mined blocks by material yet (OC09 step 6); the table
   goes to CSV (`minecore survey month-end --csv`). Survey reports with an
   audit trail (OC20) are next.
+
+## GIS layers and licence boundaries (catalogue OC17, OC18)
+
+- GIS import stores lines and polygon rings as string sets; point features
+  are counted and skipped (no point-set object yet). Attributes other than
+  the one copied to the string layer are not kept in the project.
+- Not read: MultiPatch shapefiles, GeoPackage curve/surface/TIN geometries
+  and extended types, KML ground overlays and network links, KMZ (zip).
+  Raster layers (GeoTIFF) and DWG are not supported.
+- Elevations pass through every transformation unchanged (no geoid model);
+  KML altitudes are written as given with altitudeMode absolute.
+- ED50 <-> ITRF96 uses the PROJ/EPSG operation for the area (published
+  accuracy about 2 m). The official parameters used by the licensing
+  authority were not reviewed; a user can type a PROJ string with its own
+  `+towgs84` 7 parameters as the licence CRS.
+- The licence check treats the licence as a vertical prism. The largest
+  distance outside is taken at vertices and points every `step` m (exact
+  for the clearance inside and for lengths, areas and solid volumes); blocks
+  are judged by their centroid.

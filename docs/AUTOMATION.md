@@ -37,6 +37,19 @@ minecore-cli view labels P.mcproj --interval komp/AU --decimals 2 --minimum 0.5 
     --depth-ticks 50 --bounds 451000 4423000 700 451500 4423400 1000 --out etiket.dxf
 ```
 
+## GIS layers and licence boundary
+
+```
+minecore-cli gis layers sinir.gpkg
+minecore-cli gis import P.mcproj ruhsat.kml ruhsat_cbs --layer-field name
+minecore-cli gis export P.mcproj kuyular.shp --collars --traces --crs EPSG:23036
+minecore-cli licence import P.mcproj R1 --corners kose.txt --crs EPSG:23036 --order yx ^
+    --number "IR 12345"
+minecore-cli licence corners P.mcproj R1 --crs EPSG:5254
+minecore-cli licence check P.mcproj R1 --safety 20 --model BM --select pit --density 2.7 ^
+    --csv ruhsat_kontrol.csv --dxf disari.dxf
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,

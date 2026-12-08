@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-11-29 (architect, thread "3B görünüm eksiklerini tamamla").
+Updated: 2026-12-08 (architect, thread "Sıradaki eksik özelliği ekle").
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,6 +14,38 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08: GIS layers and licence boundaries, catalogue OC17 + OC18 /
+  E-OL-08, E-CD-06 part. `minecore.io.gis` reads and writes ESRI Shapefile
+  (.shp/.shx/.dbf/.prj/.cpg; PointZ, MultiPointZ, PolyLineZ, PolygonZ; also
+  2D/M types on read), OGC GeoPackage 1.3 (sqlite3, GP binary header + ISO
+  WKB, srs table, several layers per file), KML 2.2 and GeoJSON (RFC 7946,
+  legacy `crs` member) with the standard library only. `minecore.gis`:
+  import lines/polygon rings into a string set with the file's or the user's
+  CRS (no CRS = error unless "as is"), export string sets (closed strings as
+  polygons, islands as holes), collars, desurveyed traces, surface outlines
+  in the project CRS or any CRS (KML/GeoJSON WGS 84). `minecore.licence`:
+  licence from a corner list (name, Y, X or X, Y; order auto only when the
+  values decide it) or a GIS polygon, in ED50 UTM / ITRF96 TM / any CRS;
+  edges densified before the transformation; areas on the licence grid, in
+  the project and on the ellipsoid (geodesic); corners shown in another CRS
+  (ED50 <-> ITRF96, PROJ operation and published accuracy printed, 2.1 m for
+  ED50 -> TUREF via ETRS89). Check (licence = vertical prism): exact plan
+  length outside and minimum clearance (segment distances) for strings,
+  deviated hole traces, surface outlines, solid edges; area outside for
+  closed strings and surface footprints (`stringops.boolean`); volume
+  outside for solids (Manifold intersection with the licence prism); block
+  count/volume/tonnes outside and inside the safety band (optional selection
+  attribute, density); safety distance is a user input (no default). CLI
+  `gis layers|import|export`, `licence import|list|corners|check` (`--csv`,
+  `--dxf` with the outside pieces); GUI Açık Ocak > "Ruhsat sınırı..." and
+  "CBS katmanları..." (`gui/gis.py`), command words RUHSAT, CBS. Tests
+  `tests/python/test_gis_licence.py` (round trips in all four formats,
+  GeoPackage conformance, 200 ha ED50 rectangle: ellipsoid area by the UTM
+  scale factor, 50 m outside length, 5000 m2 half-square, 16000 m3 cube
+  slice, CLI) and `tests/python/gui/test_gis_dialog.py`. The point-cloud
+  branch `claude/project-thread-uy0ncr` (OC11/OC14, 2026-12-03) is still
+  pushed without a PR (PRs must be opened from a session on agenticeram/minecore). Next: E-CD-06 rest (GeoTIFF, DWG via
+  ODA is not permissive), OC13 raster layers, or OC20 survey reports.
 - 2026-11-29 (later): 3D view gaps, E-CD-04 (`minecore.viewtools`, GUI
   `gui/view3d.py`). Clipping box: centre, full lengths, plan azimuth (block
   model convention); exact clipping of polylines (Liang-Barsky) and triangle
