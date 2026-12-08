@@ -18,7 +18,8 @@ areas and an outside/safety-distance check (OC17, OC18), and traverses and
 least-squares network adjustment with error ellipses (OC02, OC03), and
 coded field data (CSV, Leica GSI) with automatic drawing and stake-out
 (OC04, OC05), and underground scan conformance: drive over/underbreak,
-stope dilution and ELOS (OC16); see
+stope dilution and ELOS (OC16), and bench crest/toe lines with as-built
+bench geometry checks (OC15); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

@@ -24,6 +24,7 @@ from minecore import strings, surfaces
 from minecore.blockmodel import BlockModel
 from minecore.io.dxf import Polyline, Text, write_dxf
 from minecore.project import Project
+from minecore.survey import benches as bn
 from minecore.survey import excavation as ex
 from minecore.survey import fieldcodes as fc
 from minecore.survey import month_end as me
@@ -107,6 +108,25 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - one argument per line
     sp_.add_argument("--density", type=float, help="t/m3 for tonnes")
     sp_.add_argument("--tolerance", type=float, default=0.001, help="boolean tolerance, m")
     sp_.add_argument("--csv", help="write the wall table")
+    be = cmds.add_parser("benches", help="crest/toe lines and as-built bench geometry")
+    be.add_argument("project")
+    be.add_argument("surface", help="as-built surface (survey or point-cloud surface)")
+    be.add_argument("--face-min", type=float, required=True, help="face slope limit, degrees")
+    be.add_argument("--cell", type=float, required=True, help="grid cell for line tracing, m")
+    be.add_argument("--min-area", type=float, default=0.0, help="drop smaller face patches, m2")
+    be.add_argument("--min-length", type=float, default=0.0, help="drop shorter lines, m")
+    be.add_argument("--spacing", type=float, required=True, help="profile spacing on crests, m")
+    be.add_argument("--reach", type=float, required=True, help="profile length downhill, m")
+    be.add_argument("--step", type=float, default=0.1, help="profile sample step, m")
+    be.add_argument("--min-height", type=float, default=1.0, help="smallest face height, m")
+    be.add_argument("--design-angle", type=float, help="design face angle, degrees")
+    be.add_argument("--angle-tol", type=float, help="face angle tolerance, degrees")
+    be.add_argument("--design-height", type=float, help="design bench height, m")
+    be.add_argument("--height-tol", type=float, help="bench height tolerance, m")
+    be.add_argument("--min-berm", type=float, help="minimum berm width, m")
+    be.add_argument("--save", help="store crest and toe lines as this string set")
+    be.add_argument("--csv", help="write one row per profile")
+    be.add_argument("--dxf", help="crest and toe lines to DXF")
     st = cmds.add_parser("stockpile", help="pile volume and tonnes inside a toe outline")
     st.add_argument("project")
     st.add_argument("pile", help="surveyed pile surface")
@@ -502,6 +522,50 @@ def _stope_scan(project: Project, args: argparse.Namespace, out: TextIO) -> None
         ex.write_lines_csv(lines, args.csv, k)
 
 
+def _benches(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    surface = surfaces.load_surface(project, args.surface)
+    lines = bn.extract_lines(
+        surface,
+        face_min_deg=args.face_min,
+        cell=args.cell,
+        min_area=args.min_area,
+        min_length=args.min_length,
+    )
+    prof = bn.measure(
+        surface,
+        lines.crests,
+        face_min_deg=args.face_min,
+        spacing=args.spacing,
+        reach=args.reach,
+        step=args.step,
+        min_height=args.min_height,
+    )
+    design_args = (
+        args.design_angle,
+        args.angle_tol,
+        args.design_height,
+        args.height_tol,
+        args.min_berm,
+    )
+    design = None
+    if all(v is not None for v in design_args):
+        design = bn.Design(*design_args)
+    elif any(v is not None for v in design_args):
+        raise bn.BenchError(
+            "a design check needs --design-angle, --angle-tol, --design-height, "
+            "--height-tol and --min-berm"
+        )
+    out.writelines(line + "\n" for line in bn.report_lines(lines, prof, design))
+    both = lines.crests + lines.toes
+    if args.save and both:
+        strings.save_strings(project, args.save, both)
+        out.write(f"string set {args.save!r}: {len(lines.crests)} crests, {len(lines.toes)} toes\n")
+    if args.csv:
+        bn.write_profiles_csv(prof, args.csv)
+    if args.dxf:
+        write_dxf(Path(args.dxf), polylines=[Polyline(s.layer, s.points, False) for s in both])
+
+
 def survey_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.sv_command == "traverse":
         _traverse(args, out)
@@ -510,7 +574,9 @@ def survey_command(args: argparse.Namespace, out: TextIO) -> int:
         _adjust(args, out)
         return 0
     with Project.open(args.project) as project:
-        if args.sv_command == "drive-scan":
+        if args.sv_command == "benches":
+            _benches(project, args, out)
+        elif args.sv_command == "drive-scan":
             _drive_scan(project, args, out)
         elif args.sv_command == "stope-scan":
             _stope_scan(project, args, out)

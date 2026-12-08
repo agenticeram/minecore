@@ -656,3 +656,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   user input); the total overbreak is exact. No CMS raw formats are read:
   the scan void must be a closed solid (OBJ/STL/DXF 3DFACE).
 - No tonnes/grade dilution from the block model yet; tonnes use one density.
+
+## Bench crest/toe lines and bench geometry (catalogue OC15)
+
+- Crest/toe lines are traced on a grid: their plan position is good to
+  about half a cell. The measured angles, heights and berms come from
+  profiles on the TIN (sample step 0.1 m by default), not from the lines.
+- Discontinuity (joint plane) extraction from point clouds, part of OC15,
+  is not built yet.
+- Ramps and other sloping surfaces steeper than the face limit are traced
+  as faces; berms narrower than the profile step are not seen.

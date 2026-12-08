@@ -14,6 +14,17 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): bench crest/toe lines and as-built bench geometry,
+  catalogue OC15 (`minecore.survey.benches`). Surface gridded at a user
+  cell; cells steeper than the user's face limit are face (small patches
+  dropped); the face outline is traced (contour of the indicator at 0.5)
+  and each vertex classed crest/toe by the ground beside it. Profiles down
+  the steepest descent every N m along crests, sampled on the TIN: face
+  height, face angle, berm width; checked against user design values and
+  tolerances (all five required together). CLI `survey benches`; GUI Açık
+  Ocak > "Basamak tepe/topuk çizgileri..." (`gui/benchcheck.py`), command
+  word BASAMAKKONTROL. Tests `tests/python/survey/test_benches.py`
+  (staircase 70 deg / 10 m / 8 m berm recovered, design pass/fail).
 - 2026-12-08 (latest): underground scan conformance, catalogue OC16
   (`minecore.survey.excavation`). Drives: floor centreline string + design
   profile (arched: width, wall, rise; or a custom u,v file); vertical

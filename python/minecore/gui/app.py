@@ -469,6 +469,9 @@ class MainWindow(QMainWindow):
         action(pit, "Ölçme: aplikasyon noktaları ve aplikasyon kontrolü...", self.stakeout)
         action(pit, "Yeraltı tarama: galeri profili, aşırı/eksik kazı...", self.drive_scan)
         action(pit, "Yeraltı tarama: pano dilüsyonu, ELOS...", self.stope_scan)
+        action(
+            pit, "Basamak tepe/topuk çizgileri ve basamak geometrisi kontrolü...", self.bench_check
+        )
         pit.addSeparator()
         action(pit, "Ruhsat sınırı: köşe koordinatları, alan, sınır kontrolü...", self.licence)
         action(pit, "CBS katmanları: SHP, GPKG, KML, GeoJSON al / ver...", self.gis_layers)
@@ -1596,6 +1599,14 @@ class MainWindow(QMainWindow):
 
     def stope_scan(self) -> None:
         self._scan_conform("stope")
+
+    def bench_check(self) -> None:
+        from minecore.gui.benchcheck import BenchCheckDialog  # noqa: PLC0415
+
+        dialog = BenchCheckDialog(self._need_project(), self)
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
 
     def _gis_dialog(self, tab: str) -> None:
         from minecore.gui.gis import GisDialog  # noqa: PLC0415

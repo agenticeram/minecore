@@ -88,6 +88,15 @@ minecore-cli survey stope-scan proje.mcproj pano_tasarim pano_cms --hw-dip-dir 9
     --cell 0.25 --density 2.8 --csv elos.csv
 ```
 
+## Bench crest/toe lines and bench geometry check
+
+```
+minecore-cli survey benches proje.mcproj olcum_yuzey --face-min 45 --cell 0.5 ^
+    --min-area 20 --min-length 10 --spacing 10 --reach 40 ^
+    --design-angle 70 --angle-tol 3 --design-height 10 --height-tol 0.5 --min-berm 7 ^
+    --save tepe_topuk --csv basamak.csv --dxf tepe_topuk.dxf
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
