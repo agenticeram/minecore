@@ -24,6 +24,7 @@ from minecore import strings, surfaces
 from minecore.blockmodel import BlockModel
 from minecore.io.dxf import Polyline, Text, write_dxf
 from minecore.project import Project
+from minecore.survey import fieldcodes as fc
 from minecore.survey import month_end as me
 from minecore.survey import network as nw
 from minecore.survey import stockpiles as sp
@@ -50,6 +51,36 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - one argument per line
     ad.add_argument("--csv", help="write adjusted points with sigmas and ellipses")
     ad.add_argument("--dxf", help="points and 95%% ellipses to DXF")
     ad.add_argument("--ellipse-scale", type=float, default=1000.0, help="ellipse drawing scale")
+    fi = cmds.add_parser("field", help="import coded field points, draw strings and a surface")
+    fi.add_argument("project")
+    fi.add_argument("file", help="delimited point file or Leica GSI (.gsi)")
+    fi.add_argument("--codes", required=True, help="code list: code;layer;kind;surface")
+    fi.add_argument("--columns", default="name,y,x,z,code", help="column order (skip allowed)")
+    fi.add_argument("--set", dest="set_name", required=True, help="string set to write")
+    fi.add_argument("--start-word", default="B", help="control word: start a new string")
+    fi.add_argument("--end-word", default="S", help="control word: end the string")
+    fi.add_argument("--close-word", default="K", help="control word: close the string")
+    fi.add_argument("--surface", help="also build and store this surface")
+    fi.add_argument("--max-edge", type=float, help="longest surface triangle edge, m")
+    fi.add_argument("--dxf", help="strings by layer and point names to DXF")
+    so = cmds.add_parser("stakeout", help="stake-out points along design strings")
+    so.add_argument("project")
+    so.add_argument("strings", help="design string set")
+    so.add_argument("--interval", type=float, required=True, help="chainage interval, m")
+    so.add_argument("--offset", type=float, action="append", default=[], help="m, + left (repeat)")
+    so.add_argument("--surface", help="design surface for z (default: string z)")
+    so.add_argument("--prefix", default="A", help="point name prefix")
+    so.add_argument("--csv", help="write name,Y,X,Z,chainage,offset,string")
+    so.add_argument("--dxf", help="stake-out points to DXF")
+    sc = cmds.add_parser("stake-check", help="staked points against the design")
+    sc.add_argument("project")
+    sc.add_argument("file", help="measured points (delimited or .gsi)")
+    sc.add_argument("strings", help="design string set")
+    sc.add_argument("--columns", default="name,y,x,z,code")
+    sc.add_argument("--surface", help="design surface for cut/fill (default: string z)")
+    sc.add_argument("--plan-tol", type=float, required=True, help="plan tolerance, m")
+    sc.add_argument("--z-tol", type=float, required=True, help="height tolerance, m")
+    sc.add_argument("--csv", help="write the check table")
     st = cmds.add_parser("stockpile", help="pile volume and tonnes inside a toe outline")
     st.add_argument("project")
     st.add_argument("pile", help="surveyed pile surface")
@@ -315,6 +346,82 @@ def _adjust(args: argparse.Namespace, out: TextIO) -> None:
         write_dxf(Path(args.dxf), polylines=polys, texts=texts)
 
 
+def _field(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    pts = fc.read_field_file(args.file, args.columns)
+    rules = fc.read_code_list(args.codes)
+    d = fc.draw(
+        pts,
+        rules,
+        start_word=args.start_word,
+        end_word=args.end_word,
+        close_word=args.close_word,
+    )
+    for line in fc.drawing_report(pts, d):
+        out.write(line + "\n")
+    all_strings = [s for layer in sorted(d.strings) for s in d.strings[layer]]
+    if all_strings:
+        strings.save_strings(project, args.set_name, all_strings)
+        out.write(f"string set {args.set_name!r}: {len(all_strings)} strings saved\n")
+    if args.surface:
+        surface, report = fc.drawing_surface(d, max_edge=args.max_edge)
+        surfaces.save_surface(project, args.surface, surface)
+        out.write(
+            f"surface {args.surface!r}: {len(surface.points)} points, "
+            f"{report.triangles} triangles, {report.inserted} vertices inserted on "
+            f"breaklines, {report.duplicates_merged} duplicates merged saved\n"
+        )
+        if report.elevation_conflicts:
+            out.write(f"  {report.elevation_conflicts} merged points with different heights\n")
+    if args.dxf:
+        fc.write_drawing_dxf(pts, d, args.dxf)
+
+
+def _design(project: Project, args: argparse.Namespace) -> tuple[list[Any], Any]:
+    design = strings.load_strings(project, args.strings)
+    surface = surfaces.load_surface(project, args.surface) if args.surface else None
+    return design, surface
+
+
+def _stakeout(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    design, surface = _design(project, args)
+    pts = fc.stakeout_points(
+        design,
+        args.interval,
+        offsets=args.offset or [0.0],
+        surface=surface,
+        prefix=args.prefix,
+        set_name=args.strings,
+    )
+    out.write("name,Y,X,Z,chainage,offset,string\n")
+    for p in pts:
+        out.write(
+            f"{p.name},{p.y:.3f},{p.x:.3f},{p.z:.3f},{p.chainage:.3f},{p.offset:.3f},{p.string}\n"
+        )
+    if args.csv:
+        fc.write_stake_csv(pts, args.csv)
+    if args.dxf:
+        texts = [Text("APLIKASYON", np.array([p.y, p.x, p.z]), p.name, 0.5) for p in pts]
+        write_dxf(Path(args.dxf), polylines=[], texts=texts)
+
+
+def _stake_check(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    design, surface = _design(project, args)
+    measured = fc.read_field_file(args.file, args.columns)
+    rows = fc.check_stakeout(
+        measured,
+        design,
+        surface=surface,
+        plan_tolerance=args.plan_tol,
+        z_tolerance=args.z_tol,
+        set_name=args.strings,
+    )
+    lines = fc.check_lines(rows)
+    for line in lines:
+        out.write(line + "\n")
+    if args.csv:
+        Path(args.csv).write_text("\n".join(lines[1:]) + "\n", encoding="utf-8")
+
+
 def survey_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.sv_command == "traverse":
         _traverse(args, out)
@@ -323,7 +430,13 @@ def survey_command(args: argparse.Namespace, out: TextIO) -> int:
         _adjust(args, out)
         return 0
     with Project.open(args.project) as project:
-        if args.sv_command == "stockpile":
+        if args.sv_command == "field":
+            _field(project, args, out)
+        elif args.sv_command == "stakeout":
+            _stakeout(project, args, out)
+        elif args.sv_command == "stake-check":
+            _stake_check(project, args, out)
+        elif args.sv_command == "stockpile":
             _stockpile(project, args, out)
         elif args.sv_command == "stockpile-list":
             _stockpile_list(project, args, out)

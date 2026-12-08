@@ -68,6 +68,17 @@ minecore-cli survey adjust ag.txt --unit gon --dir-sigma 10 --dist-sigma 3 --ppm
     --alpha 0.05 --alpha-w 0.001 --csv sonuc.csv --dxf elips.dxf
 ```
 
+## Field data, automatic drawing and stake-out
+
+```
+minecore-cli survey field proje.mcproj olcum.gsi --codes kodlar.csv --set saha ^
+    --surface zemin --max-edge 50 --dxf saha.dxf
+minecore-cli survey stakeout proje.mcproj tasarim --interval 10 --offset 0 --offset 2 ^
+    --surface tasarim_yuzey --csv aplikasyon.csv
+minecore-cli survey stake-check proje.mcproj aplike.csv tasarim --surface tasarim_yuzey ^
+    --plan-tol 0.05 --z-tol 0.05 --csv kontrol.csv
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,

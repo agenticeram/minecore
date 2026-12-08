@@ -629,5 +629,17 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Observations must be horizontal grid distances and directions: slope
   reduction, atmospheric correction and the projection scale factor are
   applied by the user before input.
-- Raw total station / GNSS formats are not read (OC04); the observation file
-  is MineCore's own simple text format.
+- Raw total station observations (angles, slope distances) are not read
+  into the network adjustment; the observation file is MineCore's own text.
+
+## Field survey data and stake-out (catalogue OC04, OC05)
+
+- Point formats: delimited text and Leica GSI-8/16 point records (words 11,
+  71, 81, 82, 83) only. GSI feet units, GSI raw observations (21/22/31),
+  Trimble JobXML/DC, Topcon and NETCAD NCN files are not read.
+- Code lists are MineCore's own `code;layer;kind;surface` text; vendor
+  feature-code libraries (FXL etc.) are not imported. No curve / arc codes,
+  no rectangle-from-two-points, no offsets in the field code.
+- Stake-out output is a point list (CSV/DXF) to load into the instrument;
+  no direct upload to controllers. Stake-out of surfaces on a grid and
+  road-style cross-section stake-out are not built.

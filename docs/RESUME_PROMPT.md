@@ -15,7 +15,9 @@ clouds: LAS/LAZ, cleaning, ground filter, cloud to surface, deviation from a
 design (OC11, OC14, ADR-0013), and (2026-12-08) GIS layers
 (Shapefile, GeoPackage, KML, GeoJSON) and mining licence boundaries with
 areas and an outside/safety-distance check (OC17, OC18), and traverses and
-least-squares network adjustment with error ellipses (OC02, OC03); see
+least-squares network adjustment with error ellipses (OC02, OC03), and
+coded field data (CSV, Leica GSI) with automatic drawing and stake-out
+(OC04, OC05); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

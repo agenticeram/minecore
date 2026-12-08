@@ -14,6 +14,20 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): field survey data and stake-out, catalogue OC04 +
+  OC05 (`minecore.survey.fieldcodes`). Reads delimited point files (user
+  column order) and Leica GSI-8/16 (words 11, 71, 81-83; metric units only).
+  A user code list (`code;layer;kind;surface`) draws strings automatically:
+  `CODE` or `CODE.n` (string number) plus control words for start / end /
+  close (user settings, default B/S/K), several codes per point with `/`;
+  unknown codes are counted and reported. Spot heights and breakline codes
+  build a surface (`surfaces.build_surface`). Stake-out points every N m and
+  at vertices with parallel offsets, z from a design surface or the string;
+  stake-out check: chainage, signed offset, dz against user plan/height
+  tolerances. CLI `survey field|stakeout|stake-check`; GUI Açık Ocak >
+  "Ölçme: kodlu saha verisi..." and "Ölçme: aplikasyon..."
+  (`gui/fieldsurvey.py`), command words SAHAVERI, APLIKASYON. Tests
+  `tests/python/survey/test_fieldcodes.py`, `gui/test_fieldsurvey_dialog.py`.
 - 2026-12-08 (later): survey computations, catalogue OC02 + OC03 / E-OL-03
   (`minecore.survey.network`). Y east, X north, bearings clockwise from
   north; angles in gon (sigma cc) or degrees (sigma arc seconds). COGO:
