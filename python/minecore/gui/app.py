@@ -468,6 +468,8 @@ class MainWindow(QMainWindow):
         action(pit, "Ölçme: kodlu saha verisi al, otomatik çizim ve yüzey...", self.field_survey)
         action(pit, "Ölçme: aplikasyon noktaları ve aplikasyon kontrolü...", self.stakeout)
         action(pit, "Ölçme: basamak üst/alt kenarı çıkar, tasarım kontrolü...", self.bench_lines)
+        action(pit, "Yeraltı tarama: galeri profili, aşırı/eksik kazı...", self.drive_scan)
+        action(pit, "Yeraltı tarama: pano dilüsyonu, ELOS...", self.stope_scan)
         pit.addSeparator()
         action(pit, "Ruhsat sınırı: köşe koordinatları, alan, sınır kontrolü...", self.licence)
         action(pit, "CBS katmanları: SHP, GPKG, KML, GeoJSON al / ver...", self.gis_layers)
@@ -1589,6 +1591,20 @@ class MainWindow(QMainWindow):
         dialog.exec()
         if dialog.changed:
             self.refresh()
+
+    def _scan_conform(self, tab: str) -> None:
+        from minecore.gui.scanconform import ScanConformDialog  # noqa: PLC0415
+
+        dialog = ScanConformDialog(self._need_project(), self, tab)
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
+
+    def drive_scan(self) -> None:
+        self._scan_conform("drive")
+
+    def stope_scan(self) -> None:
+        self._scan_conform("stope")
 
     def _gis_dialog(self, tab: str) -> None:
         from minecore.gui.gis import GisDialog  # noqa: PLC0415

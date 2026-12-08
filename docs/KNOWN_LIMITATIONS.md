@@ -644,6 +644,19 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   no direct upload to controllers. Stake-out of surfaces on a grid and
   road-style cross-section stake-out are not built.
 
+## Underground scan conformance (catalogue OC16)
+
+- Drive sections are vertical (perpendicular to the plan direction); on
+  steep ramps the area is the vertical-section area, not the area normal to
+  the slope (factor cos(gradient), 1 % at 1:7).
+- The scanned outline is a median radius per angle bin from the profile
+  centroid: undercuts that fold back (not star-shaped) and junctions are
+  not represented; empty bins are interpolated (see coverage).
+- Stope ELOS by wall uses grid sampling of the overbreak (cell size is a
+  user input); the total overbreak is exact. No CMS raw formats are read:
+  the scan void must be a closed solid (OBJ/STL/DXF 3DFACE).
+- No tonnes/grade dilution from the block model yet; tonnes use one density.
+
 ## Bench crest and toe lines (catalogue OC15 part)
 - One face angle for the whole surface: a triangle is face or bench by its
   own slope only. Noisy scans give short pieces and ragged lines; clean the

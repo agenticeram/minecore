@@ -17,7 +17,8 @@ design (OC11, OC14, ADR-0013), and (2026-12-08) GIS layers
 areas and an outside/safety-distance check (OC17, OC18), and traverses and
 least-squares network adjustment with error ellipses (OC02, OC03), and
 coded field data (CSV, Leica GSI) with automatic drawing and stake-out
-(OC04, OC05); see
+(OC04, OC05), and underground scan conformance: drive over/underbreak,
+stope dilution and ELOS (OC16); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)
