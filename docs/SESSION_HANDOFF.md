@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-11-29 (architect, thread "3B görünüm eksiklerini tamamla").
+Updated: 2026-12-03 (architect, thread "Sıradaki eksik özelliği ekle").
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,6 +14,29 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-03: point clouds, catalogue OC11 + OC14, LAS/LAZ part of E-CD-06
+  (`minecore.pointcloud`, ADR-0013: laspy BSD-2 + lazrs MIT, no LASzip).
+  LAS 1.0-1.4 / LAZ / delimited text in; LAS 1.2 (format 1 or 3, extra
+  bytes for `dz`) / LAZ / CSV out; thinning while reading in chunks (exact
+  for lowest/highest/centre). Crop by closed strings (holes) and z range,
+  statistical outliers (k nearest, mean + N std), grid thinning (lowest,
+  highest, median, centre) and 3D voxels, Simple Morphological Filter ground
+  classification (Pingel 2013, square windows; class 2), cloud to TIN
+  (`Surface`, max edge), vertical deviation from a surface: mean/std/RMS/
+  percentiles, share within tolerance, user classes, mean-dz grid (.asc),
+  volume above/below. Stored as object kind `point_cloud` (Parquet). CLI
+  `cloud import|export|list|info|crop|clean|thin|ground|surface|compare`;
+  GUI Yüzey menu five entries -> tabbed "Nokta bulutu" dialog
+  (`gui/pointcloud.py`), tree group "Nokta bulutları", 3D view draws clouds
+  (dz blue-red, else RGB, else elevation; max 1M points; clip box and
+  section respected); command words BULUTAL, BULUTTEMIZ, ZEMIN, BULUTYUZEY,
+  BULUTKARS. Tests `tests/python/survey/test_pointcloud.py` (SMRF on a
+  tilted plane with vehicles and trees: ground recall > 99%, objects
+  rejected > 97%; 10 m benches kept with slope 0.6; LAS/LAZ round trip at
+  0.5 mm; chunked = whole-file thinning; exact deviation volumes; CLI) and
+  `tests/python/gui/test_pointcloud_dialog.py`. Next: E57, normal-distance
+  deviation for walls (OC16), crest/toe extraction (OC15), GeoTIFF DSM and
+  orthophoto (OC13), SHP/GPKG (OC17); or macros (E-CD-07).
 - 2026-11-29 (later): 3D view gaps, E-CD-04 (`minecore.viewtools`, GUI
   `gui/view3d.py`). Clipping box: centre, full lengths, plan azimuth (block
   model convention); exact clipping of polylines (Liang-Barsky) and triangle

@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (
 )
 
 from minecore import __version__, cli, solids, strings, surfaces
+from minecore import pointcloud as pc
 from minecore import viewtools as vt
 from minecore.blockmodel import BlockModel, Grid
 from minecore.blockmodel.csvexport import export_block_model_csv
@@ -178,6 +179,9 @@ LABEL_COLOURS = {
 def in_slab(points: Any, axis: int, centre: float, width: float) -> Any:
     """Points whose coordinate on ``axis`` lies within ``width / 2`` of ``centre``."""
     return np.abs(np.asarray(points, float)[:, axis] - centre) <= 0.5 * width
+
+
+CLOUD_DRAW_LIMIT = 1_000_000
 
 
 class CompositeDialog(QDialog):
@@ -425,6 +429,12 @@ class MainWindow(QMainWindow):
             "Yüzey birleştir / yama, normal öteleme, yumuşat, incelt, ızgara...",
             self.surface_edit,
         )
+        surf.addSeparator()
+        action(surf, "Nokta bulutu içe aktar (LAS, LAZ, XYZ)...", self.cloud_import)
+        action(surf, "Nokta bulutu: kırp, temizle, seyrelt...", self.cloud_clean)
+        action(surf, "Nokta bulutu: zemin ayıkla (araç, bitki, yapı)...", self.cloud_ground)
+        action(surf, "Nokta bulutundan yüzey oluştur...", self.cloud_surface)
+        action(surf, "Nokta bulutunu tasarımla / yüzeyle karşılaştır...", self.cloud_compare)
         surf.addSeparator()
         action(surf, "Katı model (wireframe) içe aktar: OBJ, STL, DXF...", self.import_solid)
         action(surf, "Çizgileri içe aktar (DXF polyline, kesit yorumları)...", self.import_strings)
@@ -1500,6 +1510,31 @@ class MainWindow(QMainWindow):
     def surface_contours(self) -> None:
         self._surface_tools("contours")
 
+    def _cloud_tools(self, tab: str) -> Any:
+        from minecore.gui.pointcloud import PointCloudDialog  # noqa: PLC0415
+
+        dialog = PointCloudDialog(self._need_project(), self, tab)
+        self.cloud_dialog = dialog
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
+        return dialog
+
+    def cloud_import(self) -> None:
+        self._cloud_tools("files")
+
+    def cloud_clean(self) -> None:
+        self._cloud_tools("clean")
+
+    def cloud_ground(self) -> None:
+        self._cloud_tools("ground")
+
+    def cloud_surface(self) -> None:
+        self._cloud_tools("surface")
+
+    def cloud_compare(self) -> None:
+        self._cloud_tools("compare")
+
     def surface_slope(self) -> None:
         self._surface_tools("slope")
 
@@ -1646,6 +1681,12 @@ class MainWindow(QMainWindow):
             for k_name in solid_list:
                 k_item.addChild(QTreeWidgetItem([k_name, ""]))
             root.addChild(k_item)
+        clouds = pc.cloud_sizes(self.project)
+        if clouds:
+            c_item = QTreeWidgetItem(["Nokta bulutları", str(len(clouds))])
+            for c_name, c_size in clouds.items():
+                c_item.addChild(QTreeWidgetItem([c_name, f"{c_size:,}"]))
+            root.addChild(c_item)
         surface_list = surfaces.surface_names(self.project)
         if surface_list:
             s_item = QTreeWidgetItem(["Yüzeyler", str(len(surface_list))])
@@ -2155,7 +2196,8 @@ class MainWindow(QMainWindow):
     def _has_objects(self) -> bool:
         assert self.project is not None
         return bool(
-            surfaces.surface_names(self.project)
+            pc.cloud_names(self.project)
+            or surfaces.surface_names(self.project)
             or solids.solid_names(self.project)
             or strings.string_names(self.project)
         )
@@ -2166,6 +2208,8 @@ class MainWindow(QMainWindow):
             return surfaces.load_surface(self.project, name).points.mean(axis=0)
         for name in solids.solid_names(self.project):
             return solids.load_solid(self.project, name).vertices.mean(axis=0)
+        for name in pc.cloud_names(self.project):
+            return pc.load_cloud(self.project, name).xyz.mean(axis=0)
         for name in strings.string_names(self.project):
             return strings.load_strings(self.project, name)[0].points.mean(axis=0)
         return np.zeros(3)
@@ -2208,6 +2252,48 @@ class MainWindow(QMainWindow):
             self._add_surface_mesh(
                 mesh, origin, color="#26a69a", opacity=0.35, show_edges=True, edge_color="#004d40"
             )
+        for name in pc.cloud_names(self.project):
+            if ("cloud", name) not in self.hidden:
+                self._draw_cloud(name, origin)
+
+    def _draw_cloud(self, name: str, origin: Any) -> None:
+        """Points coloured by deviation (dz), colour (RGB) or elevation; at most
+        CLOUD_DRAW_LIMIT points are drawn (an even random sample)."""
+        import pyvista as pv  # noqa: PLC0415
+
+        assert self.project is not None
+        cloud = pc.load_cloud(self.project, name)
+        keep = np.ones(len(cloud), bool)
+        sec = self.section()
+        if sec is not None:
+            keep &= in_slab(cloud.xyz, *sec)
+        box = self.clip_box()
+        if box is not None:
+            keep &= box.contains(cloud.xyz)
+        idx = np.flatnonzero(keep)
+        if len(idx) > CLOUD_DRAW_LIMIT:
+            idx = np.sort(np.random.default_rng(0).choice(idx, CLOUD_DRAW_LIMIT, replace=False))
+        if not len(idx):
+            return
+        mesh = pv.PolyData(cloud.xyz[idx] - origin)
+        style: dict[str, Any] = {"point_size": 3, "name": f"cloud_{name}"}
+        if "dz" in cloud.attributes:
+            dz = np.asarray(cloud.attributes["dz"], float)[idx]
+            mesh["sapma dz (m)"] = dz
+            finite = np.abs(dz[np.isfinite(dz)])
+            lim = float(np.percentile(finite, 98)) if len(finite) else 1.0
+            style.update(scalars="sapma dz (m)", cmap="RdBu_r", clim=(-lim, lim), nan_color="gray")
+        elif cloud.has_rgb:
+            rgb = np.column_stack(
+                [np.asarray(cloud.attributes[c], float)[idx] for c in ["red", "green", "blue"]]
+            )
+            rgb = rgb / (65535.0 if rgb.max() > 255 else 255.0)
+            mesh["rgb"] = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+            style.update(scalars="rgb", rgb=True)
+        else:
+            mesh["kot (m)"] = cloud.xyz[idx, 2]
+            style.update(scalars="kot (m)", cmap="gist_earth")
+        self.view.add_mesh(mesh, **style)
 
     def _add_surface_mesh(self, mesh: Any, origin: Any, **style: Any) -> None:
         """Whole mesh in 3D; in a section, its intersection line with the section plane."""

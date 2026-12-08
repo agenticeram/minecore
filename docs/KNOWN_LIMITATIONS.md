@@ -578,3 +578,26 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - No coloured map of mined blocks by material yet (OC09 step 6); the table
   goes to CSV (`minecore survey month-end --csv`). Survey reports with an
   audit trail (OC20) are next.
+
+## Point clouds (OC11, OC14; ADR-0013)
+
+- Clouds are processed in memory. Large LAS/LAZ files can be thinned while
+  reading (exact for lowest, highest, centre); median thinning and all other
+  tools need the cloud in memory. No out-of-core tiles.
+- E57 (laser scanners) and PLY are not read yet; text input reads x, y, z
+  and the LAS-like columns intensity, classification, red, green, blue.
+- The ground filter (SMRF) uses square windows, not disks, and has no low
+  outlier step of its own: run the outlier filter first. On pit walls the
+  slope parameter must be raised (0.5-0.7 kept 10 m benches with 70 degree
+  faces in the synthetic test). Only ground / non-ground is classified (no
+  vegetation, building or vehicle classes).
+- Deviation is vertical (z of the point minus z of the surface), not along
+  the surface normal; walls and overhangs (underground scans) need normal
+  distances (OC16). Volumes from the deviation grid use the mean dz of the
+  points in each cell times the full cell area.
+- Bench crest/toe and discontinuity extraction (OC15), drone ground control
+  accuracy (OC12) and orthophotos (OC13) are not done. The 3D view draws at
+  most one million points and cannot pick a single point.
+- Catalogue validation numbers for OC11/OC14 (owner's file
+  `09_olcme_cbs.txt`) could not be read this session; tests use synthetic
+  data with known answers.

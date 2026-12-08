@@ -38,6 +38,8 @@ The Windows pyproj wheel bundles its own library set; re-audit it when the insta
 | pyarrow | Apache-2.0 | Parquet bulk tables | |
 | PySide6-Essentials (Qt 6) | LGPL-3.0 | Workbench window | Shipped as separate, replaceable DLLs (PyInstaller one-folder build); not statically linked or modified |
 | VTK | BSD-3-Clause | 3D rendering | |
+| laspy | BSD-2-Clause | LAS/LAZ point clouds (ADR-0013) | approved 2026-12-03 |
+| lazrs | MIT | LAZ compression backend of laspy (ADR-0013) | approved 2026-12-03; LASzip (LGPL) not used |
 | pyvista, pyvistaqt | MIT | VTK convenience layer and Qt widget | |
 | PyInstaller | GPL-2.0 with bootloader exception | Build tool only | The exception permits distributing the bundled application under our licence |
 | scipy | BSD-3-Clause | KD-tree search for estimation | |
