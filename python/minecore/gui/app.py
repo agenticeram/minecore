@@ -465,6 +465,8 @@ class MainWindow(QMainWindow):
         action(
             pit, "Ölçme: en küçük kareler ağ dengelemesi, hata elipsleri...", self.network_adjust
         )
+        action(pit, "Ölçme: kodlu saha verisi al, otomatik çizim ve yüzey...", self.field_survey)
+        action(pit, "Ölçme: aplikasyon noktaları ve aplikasyon kontrolü...", self.stakeout)
         pit.addSeparator()
         action(pit, "Ruhsat sınırı: köşe koordinatları, alan, sınır kontrolü...", self.licence)
         action(pit, "CBS katmanları: SHP, GPKG, KML, GeoJSON al / ver...", self.gis_layers)
@@ -1564,6 +1566,20 @@ class MainWindow(QMainWindow):
 
     def network_adjust(self) -> None:
         self._survey_calc("adjust")
+
+    def _field_survey(self, tab: str) -> None:
+        from minecore.gui.fieldsurvey import FieldSurveyDialog  # noqa: PLC0415
+
+        dialog = FieldSurveyDialog(self._need_project(), self, tab)
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
+
+    def field_survey(self) -> None:
+        self._field_survey("field")
+
+    def stakeout(self) -> None:
+        self._field_survey("stakeout")
 
     def _gis_dialog(self, tab: str) -> None:
         from minecore.gui.gis import GisDialog  # noqa: PLC0415

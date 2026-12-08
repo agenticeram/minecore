@@ -289,7 +289,11 @@
     },
     {
       "id": "OC02-OC03",
-      "state": "INTEGRATED via PR: traverse, COGO, least-squares network adjustment, 2026-12-08"
+      "state": "INTEGRATED via PR #87: traverse, COGO, least-squares network adjustment, 2026-12-08"
+    },
+    {
+      "id": "OC04-OC05",
+      "state": "SUBMITTED via PR: coded field data, automatic drawing, stake-out, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

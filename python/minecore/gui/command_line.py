@@ -233,6 +233,8 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "En küçük kareler ağ dengelemesi, hata elipsleri, uyuşumsuz ölçü",
         "network_adjust",
     ),
+    ("SAHAVERI", "Kodlu saha ölçüsü al (CSV, GSI), otomatik çizim ve yüzey", "field_survey"),
+    ("APLIKASYON", "Aplikasyon noktaları ve tasarıma göre aplikasyon kontrolü", "stakeout"),
     ("RUHSAT", "Ruhsat sınırı, alanı ve sınır kontrolü (emniyet mesafesi)", "licence"),
     ("CBS", "CBS katmanları al / ver: SHP, GPKG, KML, GeoJSON", "gis_layers"),
     ("PANO", "Pano zarfı ve pano seçimi", "stopes"),
