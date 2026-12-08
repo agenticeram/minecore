@@ -14,6 +14,18 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): blast prediction, catalogue DP06-DP09
+  (`minecore.blastperf`, CLI `blast-predict frag|vibration|vibration-fit|
+  airblast|flyrock`, GUI Açık Ocak > "Patlatma tahmini..."
+  (`gui/blastpredict.py`), command word PATLATMATAHMIN). Kuz-Ram X50 and
+  Cunningham uniformity, Rosin-Rammler and Swebrec (b from n so the slopes
+  match at X50); PPV = K SD^-alpha with square/cube-root scaling, site law
+  fitted to monitoring records with a one-sided Student-t upper line, max
+  charge per delay for a PPV limit; airblast Pa and dB(L); Richards and
+  Moore flyrock (face burst, cratering, rifling) times a user safety
+  factor. All constants and limits are user inputs. Another thread merged
+  `benchlines.py` (crest/toe vs design lines, PR #91); `survey benches`
+  (this thread) measures face angle/height/berm by profiles: both kept.
 - 2026-12-08 (latest): survey logbook and monthly report, catalogue OC20
   (`minecore.survey.logbook`). Logbook entries are project objects
   (`survey_log`): date, kind, surveyor, instrument, CRS, files, note and an
@@ -53,6 +65,18 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
   words GALERITARAMA, PANOTARAMA. Tests `tests/python/survey/
   test_excavation.py` (arch area vs circular segment, box drive, circular
   ring pi(R^2-r^2), stope box 5 % dilution / 3 % loss / ELOS 0.5 m on HW).
+- 2026-12-08 (bench lines): bench crest and toe extraction, catalogue OC15
+  part (`minecore.benchlines`). Triangles at or above the user's face angle
+  are face, the rest bench; edges between a face and a bench triangle are
+  crest (bench above) or toe (bench below), chained with the bench on the
+  left; closed loops around a pit. Minimum plan length and optional
+  Douglas-Peucker thinning. Design check: plan distance of samples every N m
+  to the nearest design line of the same kind (layers named by the user),
+  mean, max and share within tolerance. CLI `surface crest-toe`; GUI Açık
+  Ocak > "Ölçme: basamak üst/alt kenarı..." (`gui/benchlines.py`), command
+  word BASAMAKKENAR. Tests `tests/python/test_benchlines.py` (straight wall
+  and conical pit with exact lines, UTM offsets, 0.5 m design offset) and
+  `gui/test_benchlines_dialog.py`. Discontinuity extraction not done.
 - 2026-12-08 (latest): field survey data and stake-out, catalogue OC04 +
   OC05 (`minecore.survey.fieldcodes`). Reads delimited point files (user
   column order) and Leica GSI-8/16 (words 11, 71, 81-83; metric units only).

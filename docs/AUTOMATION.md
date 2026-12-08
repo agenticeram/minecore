@@ -105,6 +105,13 @@ minecore-cli survey log proje.mcproj --date 2026-11-27 --kind stockpile --survey
 minecore-cli survey log-list proje.mcproj --from 2026-11-01 --to 2026-11-30 --csv kayit.csv
 minecore-cli survey report proje.mcproj --month 2026-11 --title "X Ocagi" ^
     --table "Ay sonu kazi" ay_sonu.csv --pdf kasim_raporu.pdf
+
+## Bench crest and toe lines
+
+```
+minecore-cli surface crest-toe proje.mcproj TARAMA --face-angle 45 --min-length 5 ^
+    --simplify 0.1 --save kenarlar --dxf kenar.dxf ^
+    --design tasarim --crest-layers TEPE --toe-layers TOPUK --tolerance 0.5 --csv kontrol.csv
 ```
 
 ## Many commands quickly
@@ -131,3 +138,15 @@ own tools runs and reloads when the project changes. Reading commands
 
 The same commands can be typed into the workbench's own command line
 (bottom dock); there the open project's path is filled in.
+
+## Blast prediction
+
+```
+minecore-cli blast-predict frag --rock-factor 7 --powder-factor 0.5 --charge 250 --burden 3 ^
+    --spacing 3.6 --diameter 102 --deviation 0.3 --bottom 2 --column 5 --bench 10 --xmax 150
+minecore-cli blast-predict vibration-fit kayitlar.csv --beta 0.5 --confidence 0.95 ^
+    --limit 10 --distance 300,500,800
+minecore-cli blast-predict airblast --k 185 --alpha 1.2 --charge 100 --distance 500 --limit-db 120
+minecore-cli blast-predict flyrock --k 13.5 --diameter 115 --density 0.85 --burden 3.5 ^
+    --stemming 3 --angle 90 --safety 2
+```

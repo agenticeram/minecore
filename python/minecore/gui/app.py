@@ -456,6 +456,11 @@ class MainWindow(QMainWindow):
         action(pit, "Ocağı DXF olarak dışa aktar, ocak yüzeyi oluştur...", self.export_pit)
         action(pit, "Dönem sonu yüzeyleri (çizelgeden), DXF...", self.export_periods)
         action(pit, "Delme-patlatma tasarımı (dilim, aralık, şarj, delik planı)...", self.blast)
+        action(
+            pit,
+            "Patlatma tahmini: parçalanma, titreşim, hava şoku, taş fırlaması...",
+            self.blast_predict,
+        )
         action(pit, "Döküm sahası tasarımı (kat, şev, berm, kapasite)...", self.dump)
         action(pit, "Taban çizgisinden pit tasarımı (elle, rampalı)...", self.toe_design)
         action(pit, "Tenör kontrolü (patlatma deliklerinden kazı hatları)...", self.grade_control)
@@ -467,10 +472,13 @@ class MainWindow(QMainWindow):
         )
         action(pit, "Ölçme: kodlu saha verisi al, otomatik çizim ve yüzey...", self.field_survey)
         action(pit, "Ölçme: aplikasyon noktaları ve aplikasyon kontrolü...", self.stakeout)
+        action(pit, "Ölçme: basamak üst/alt kenarı çıkar, tasarım kontrolü...", self.bench_lines)
         action(pit, "Yeraltı tarama: galeri profili, aşırı/eksik kazı...", self.drive_scan)
         action(pit, "Yeraltı tarama: pano dilüsyonu, ELOS...", self.stope_scan)
         action(
-            pit, "Basamak tepe/topuk çizgileri ve basamak geometrisi kontrolü...", self.bench_check
+            pit,
+            "Ölçülen basamak geometrisi: şev açısı, yükseklik, berm...",
+            self.bench_check,
         )
         pit.addSeparator()
         action(pit, "Ruhsat sınırı: köşe koordinatları, alan, sınır kontrolü...", self.licence)
@@ -1586,6 +1594,14 @@ class MainWindow(QMainWindow):
     def stakeout(self) -> None:
         self._field_survey("stakeout")
 
+    def bench_lines(self) -> None:
+        from minecore.gui.benchlines import BenchLinesDialog  # noqa: PLC0415
+
+        dialog = BenchLinesDialog(self._need_project(), self)
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
+
     def _scan_conform(self, tab: str) -> None:
         from minecore.gui.scanconform import ScanConformDialog  # noqa: PLC0415
 
@@ -1637,6 +1653,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.survey import SurveyDialog  # noqa: PLC0415
 
         SurveyDialog(self._need_project(), self).exec()
+
+    def blast_predict(self) -> None:
+        from minecore.gui.blastpredict import BlastPredictDialog  # noqa: PLC0415
+
+        BlastPredictDialog(self).exec()
 
     def blast(self) -> None:
         from minecore.gui.blast import BlastDialog  # noqa: PLC0415
