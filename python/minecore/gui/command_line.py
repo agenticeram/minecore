@@ -238,6 +238,8 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("GALERITARAMA", "Galeri taraması: profil, aşırı / eksik kazı, hacim", "drive_scan"),
     ("PANOTARAMA", "Pano taraması: aşırı kazı, dilüsyon, cevher kaybı, ELOS", "stope_scan"),
     ("BASAMAKKONTROL", "Basamak tepe / topuk çizgileri, şev açısı, berm kontrolü", "bench_check"),
+    ("OLCUMKAYIT", "Ölçme kayıt defteri ve kontrol noktası kontrolü", "survey_log"),
+    ("OLCUMRAPOR", "Aylık ölçme raporu (PDF): kayıtlar, kontroller, stoklar", "survey_report"),
     ("RUHSAT", "Ruhsat sınırı, alanı ve sınır kontrolü (emniyet mesafesi)", "licence"),
     ("CBS", "CBS katmanları al / ver: SHP, GPKG, KML, GeoJSON", "gis_layers"),
     ("PANO", "Pano zarfı ve pano seçimi", "stopes"),

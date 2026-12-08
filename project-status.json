@@ -293,15 +293,19 @@
     },
     {
       "id": "OC04-OC05",
-      "state": "SUBMITTED via PR: coded field data, automatic drawing, stake-out, 2026-12-08"
+      "state": "INTEGRATED via PR #88: coded field data, automatic drawing, stake-out, 2026-12-08"
     },
     {
       "id": "OC16",
-      "state": "SUBMITTED via PR: drive scan over/underbreak, stope dilution and ELOS, 2026-12-08"
+      "state": "INTEGRATED via PR #89: drive scan over/underbreak, stope dilution and ELOS, 2026-12-08"
     },
     {
       "id": "OC15",
       "state": "SUBMITTED via PR: bench crest/toe lines and as-built bench geometry check (discontinuity extraction not yet), 2026-12-08"
+    },
+    {
+      "id": "OC20",
+      "state": "SUBMITTED: survey logbook, control checks, monthly survey report PDF, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

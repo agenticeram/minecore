@@ -1608,6 +1608,17 @@ class MainWindow(QMainWindow):
         if dialog.changed:
             self.refresh()
 
+    def _survey_log(self, tab: str) -> None:
+        from minecore.gui.surveylog import SurveyLogDialog  # noqa: PLC0415
+
+        SurveyLogDialog(self._need_project(), self, tab).exec()
+
+    def survey_log(self) -> None:
+        self._survey_log("log")
+
+    def survey_report(self) -> None:
+        self._survey_log("report")
+
     def _gis_dialog(self, tab: str) -> None:
         from minecore.gui.gis import GisDialog  # noqa: PLC0415
 

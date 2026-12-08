@@ -97,6 +97,16 @@ minecore-cli survey benches proje.mcproj olcum_yuzey --face-min 45 --cell 0.5 ^
     --save tepe_topuk --csv basamak.csv --dxf tepe_topuk.dxf
 ```
 
+## Survey logbook and monthly report
+
+```
+minecore-cli survey log proje.mcproj --date 2026-11-27 --kind stockpile --surveyor "A. Yilmaz" ^
+    --instrument "GNSS RTK" --known nirengi.csv --measured kontrol.csv --plan-tol 0.03 --z-tol 0.05
+minecore-cli survey log-list proje.mcproj --from 2026-11-01 --to 2026-11-30 --csv kayit.csv
+minecore-cli survey report proje.mcproj --month 2026-11 --title "X Ocagi" ^
+    --table "Ay sonu kazi" ay_sonu.csv --pdf kasim_raporu.pdf
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,

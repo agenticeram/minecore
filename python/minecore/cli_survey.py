@@ -27,6 +27,7 @@ from minecore.project import Project
 from minecore.survey import benches as bn
 from minecore.survey import excavation as ex
 from minecore.survey import fieldcodes as fc
+from minecore.survey import logbook as lb
 from minecore.survey import month_end as me
 from minecore.survey import network as nw
 from minecore.survey import stockpiles as sp
@@ -127,6 +128,38 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - one argument per line
     be.add_argument("--save", help="store crest and toe lines as this string set")
     be.add_argument("--csv", help="write one row per profile")
     be.add_argument("--dxf", help="crest and toe lines to DXF")
+    lg = cmds.add_parser("log", help="survey logbook: add an entry with a control check")
+    lg.add_argument("project")
+    lg.add_argument("--date", required=True, help="YYYY-MM-DD")
+    lg.add_argument("--kind", choices=lb.KINDS, required=True)
+    lg.add_argument("--surveyor", required=True)
+    lg.add_argument("--instrument", default="")
+    lg.add_argument("--crs", default="")
+    lg.add_argument("--file", dest="files", action="append", default=[], help="data file (repeat)")
+    lg.add_argument("--note", default="")
+    lg.add_argument("--known", help="known control points: name,Y,X,Z")
+    lg.add_argument("--measured", help="measured control points: name,Y,X,Z (or .gsi)")
+    lg.add_argument("--plan-tol", type=float, help="control plan tolerance, m")
+    lg.add_argument("--z-tol", type=float, help="control height tolerance, m")
+    ll = cmds.add_parser("log-list", help="survey logbook entries")
+    ll.add_argument("project")
+    ll.add_argument("--from", dest="start", default="", help="YYYY-MM-DD")
+    ll.add_argument("--to", dest="end", default="9999", help="YYYY-MM-DD")
+    ll.add_argument("--csv")
+    rp = cmds.add_parser("report", help="monthly survey report (PDF and text)")
+    rp.add_argument("project")
+    rp.add_argument("--month", required=True, help="YYYY-MM")
+    rp.add_argument("--title", default="", help="report title (mine, company)")
+    rp.add_argument(
+        "--table",
+        nargs=2,
+        action="append",
+        default=[],
+        metavar=("TITLE", "CSV"),
+        help="add a CSV table (repeat), e.g. a month-end excavation table",
+    )
+    rp.add_argument("--pdf", help="write the report as PDF")
+    rp.add_argument("--txt", help="write the report as text")
     st = cmds.add_parser("stockpile", help="pile volume and tonnes inside a toe outline")
     st.add_argument("project")
     st.add_argument("pile", help="surveyed pile surface")
@@ -566,6 +599,58 @@ def _benches(project: Project, args: argparse.Namespace, out: TextIO) -> None:
         write_dxf(Path(args.dxf), polylines=[Polyline(s.layer, s.points, False) for s in both])
 
 
+def _log(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    control = None
+    if args.known or args.measured:
+        if not (args.known and args.measured and args.plan_tol and args.z_tol):
+            raise lb.LogError("a control check needs --known, --measured, --plan-tol and --z-tol")
+        control = lb.control_check(
+            fc.read_field_file(args.known, "name,y,x,z"),
+            fc.read_field_file(args.measured, "name,y,x,z"),
+            plan_tolerance=args.plan_tol,
+            z_tolerance=args.z_tol,
+        )
+    entry = lb.LogEntry(
+        args.date,
+        args.kind,
+        args.surveyor,
+        args.instrument,
+        args.crs,
+        list(args.files),
+        args.note,
+        control,
+    )
+    lb.add_entry(project, entry)
+    out.write(f"logbook: {args.date} {args.kind} by {args.surveyor} added\n")
+    if control is not None:
+        rep = lb.MonthlyReport(args.date[:7], [entry], [], [])
+        lines = lb.report_lines(rep)
+        k = next(i for i, line in enumerate(lines) if line.startswith("2. "))
+        out.writelines(line + "\n" for line in lines[k + 1 :] if not line.startswith("3. "))
+        out.write(f"control check: {'PASS' if control.ok else 'FAIL'}\n")
+
+
+def _log_list(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    es = lb.entries(project, args.start, args.end)
+    for e in es:
+        ctl = "" if e.control is None else (" control PASS" if e.control.ok else " control FAIL")
+        out.write(f"{e.date} {e.kind:<10} {e.surveyor} {e.instrument}{ctl} {e.note}\n")
+    out.write(f"{len(es)} entries\n")
+    if args.csv:
+        lb.write_entries_csv(es, args.csv)
+
+
+def _report(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    rep = lb.monthly_report(project, args.month, [(t, p) for t, p in args.table])
+    lines = lb.report_lines(rep, args.title)
+    out.writelines(line + "\n" for line in lines)
+    if args.pdf:
+        n = lb.write_report_pdf(lines, args.pdf)
+        out.write(f"PDF: {args.pdf} ({n} pages)\n")
+    if args.txt:
+        Path(args.txt).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def survey_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.sv_command == "traverse":
         _traverse(args, out)
@@ -573,25 +658,22 @@ def survey_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.sv_command == "adjust":
         _adjust(args, out)
         return 0
+    handlers = {
+        "log": _log,
+        "log-list": _log_list,
+        "report": _report,
+        "benches": _benches,
+        "drive-scan": _drive_scan,
+        "stope-scan": _stope_scan,
+        "field": _field,
+        "stakeout": _stakeout,
+        "stake-check": _stake_check,
+        "stockpile": _stockpile,
+        "stockpile-list": _stockpile_list,
+        "month-end": _month_end,
+    }
     with Project.open(args.project) as project:
-        if args.sv_command == "benches":
-            _benches(project, args, out)
-        elif args.sv_command == "drive-scan":
-            _drive_scan(project, args, out)
-        elif args.sv_command == "stope-scan":
-            _stope_scan(project, args, out)
-        elif args.sv_command == "field":
-            _field(project, args, out)
-        elif args.sv_command == "stakeout":
-            _stakeout(project, args, out)
-        elif args.sv_command == "stake-check":
-            _stake_check(project, args, out)
-        elif args.sv_command == "stockpile":
-            _stockpile(project, args, out)
-        elif args.sv_command == "stockpile-list":
-            _stockpile_list(project, args, out)
-        else:
-            _month_end(project, args, out)
+        handlers[args.sv_command](project, args, out)
     return 0
 
 

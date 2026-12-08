@@ -14,6 +14,17 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): survey logbook and monthly report, catalogue OC20
+  (`minecore.survey.logbook`). Logbook entries are project objects
+  (`survey_log`): date, kind, surveyor, instrument, CRS, files, note and an
+  optional control check (measured vs known control points; dY, dX, dZ,
+  plan residual against user tolerances; unmatched names listed). Monthly
+  report: entries, control checks, stockpile surveys of the month with the
+  change since the previous survey, extra CSV tables; text and A4 PDF
+  (matplotlib text pages, signature lines). CLI `survey log|log-list|
+  report`; GUI Açık Ocak > "Ölçme kayıt defteri..." and "Aylık ölçme
+  raporu" (`gui/surveylog.py`), command words OLCUMKAYIT, OLCUMRAPOR.
+  `survey_command` now dispatches project subcommands through a dict.
 - 2026-12-08 (latest): bench crest/toe lines and as-built bench geometry,
   catalogue OC15 (`minecore.survey.benches`). Surface gridded at a user
   cell; cells steeper than the user's face limit are face (small patches

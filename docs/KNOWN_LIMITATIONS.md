@@ -666,3 +666,10 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   is not built yet.
 - Ramps and other sloping surfaces steeper than the face limit are traced
   as faces; berms narrower than the profile step are not seen.
+
+## Survey logbook and monthly report (catalogue OC20)
+
+- The PDF report is plain text pages (monospace tables), not a designed
+  template; no company logo, no plots. Month-end excavation results are
+  not stored in the project, so they enter the report as CSV tables.
+- Logbook entries cannot be edited or deleted from the CLI/GUI yet.
