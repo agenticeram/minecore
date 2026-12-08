@@ -40,3 +40,21 @@ def test_q_and_hoek_brown(qapp: QApplication) -> None:
     d.s_method.setCurrentText("presplit")
     d.smr()
     assert "SMR = 41.2" in d.out.toPlainText()
+
+
+def test_q_support_and_slope_geometry(qapp: QApplication) -> None:
+    parent = QWidget()
+    d = RockMassDialog(parent)
+    d.qs_q.setValue(4)
+    d.qs_esr.setValue(1.6)
+    d.qs_span.setValue(10)
+    d.qs_jr.setValue(1.5)
+    d.q_support()
+    assert "roof bolt length 2.94 m" in d.out.toPlainText()
+    d.sg_h.setValue(15)
+    d.sg_face.setValue(70)
+    d.sg_n.setValue(4)
+    d.sg_ira.setValue(50)
+    d.sg_solve.setCurrentIndex(1)
+    d.slope_geometry()
+    assert "inter-ramp angle 50.00 deg" in d.out.toPlainText()

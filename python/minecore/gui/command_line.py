@@ -244,6 +244,8 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("OLCUMRAPOR", "Aylık ölçme raporu (PDF): kayıtlar, kontroller, stoklar", "survey_report"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
     ("DUZLEMSELKAYMA", "Şev duraylılığı: düzlemsel kayma güvenlik katsayısı", "planar"),
+    ("SEVGEOMETRI", "Basamak, berm, rampalar arası ve genel şev açısı", "slope_geometry"),
+    ("QTAHKIMAT", "Q sistemi: açıklık, bulon boyu, tahkimat basıncı", "rock_mass"),
     ("KAYAKUTLE", "Kaya kütlesi sınıflaması: RMR, Q, GSI, SMR, Hoek-Brown", "rock_mass"),
     ("PATLATMATAHMIN", "Parçalanma, yer titreşimi, hava şoku, taş fırlaması", "blast_predict"),
     ("STEREONET", "Süreksizlikler: stereonet, eklem takımları, kinematik analiz", "geotech"),

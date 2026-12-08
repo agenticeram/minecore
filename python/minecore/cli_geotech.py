@@ -9,10 +9,11 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 from typing import Any, TextIO
 
 from minecore.geotech import discontinuities as dc
-from minecore.geotech import planar
+from minecore.geotech import planar, qsupport, slopegeom
 from minecore.geotech import rockmass as rm
 
 
@@ -87,6 +88,22 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - flat argparse declara
     pl.add_argument("--bolt", type=float, default=0.0, help="bolt force, kN per metre run")
     pl.add_argument("--bolt-plunge", type=float, default=0.0, help="below horizontal, degrees")
     pl.add_argument("--target-fs", type=float, help="report the bolt force for this FS")
+    sg = cmds.add_parser("slope-geometry", help="bench/berm inter-ramp and overall angles")
+    sg.add_argument("--bench-height", type=float, required=True, help="m")
+    sg.add_argument("--face", type=float, help="bench face angle, degrees")
+    sg.add_argument("--berm", type=float, help="berm width, m")
+    sg.add_argument("--benches", type=int, default=1, help="number of benches in the wall")
+    sg.add_argument("--ramps", default="", help="ramp widths m, comma list (replace berms)")
+    sg.add_argument("--min-berm", type=float, help="site minimum berm, m")
+    sg.add_argument("--target-ira", type=float, help="solve the berm (or face) for this IRA")
+    sg.add_argument("--csv", help="write the toe/crest profile")
+    qs = cmds.add_parser("q-support", help="Q-system span, bolt length, support pressure")
+    qs.add_argument("--q", type=float, required=True)
+    qs.add_argument("--esr", type=float, required=True, help="excavation support ratio")
+    qs.add_argument("--span", type=float, required=True, help="m")
+    qs.add_argument("--jr", type=float, required=True)
+    qs.add_argument("--jn", type=float, help="gives the Jn form when < 9")
+    qs.add_argument("--wall-height", type=float, help="m (adds wall bolt length)")
     hb = cmds.add_parser("hoek-brown", help="Hoek-Brown 2002, Mohr-Coulomb fit, rock mass modulus")
     hb.add_argument("--sigma-ci", type=float, required=True, help="intact UCS, MPa")
     hb.add_argument("--gsi", type=float, required=True)
@@ -194,7 +211,46 @@ def _planar(args: argparse.Namespace, out: TextIO) -> None:
         )
 
 
+def _slope_geometry(args: argparse.Namespace, out: TextIO) -> None:
+    face, berm = args.face, args.berm
+    if args.target_ira is not None:
+        if face is not None and berm is None:
+            berm = slopegeom.berm_for(args.target_ira, args.bench_height, face)
+            out.write(f"berm for IRA {args.target_ira:g} deg: {berm:.2f} m\n")
+        elif berm is not None and face is None:
+            face = slopegeom.face_for(args.target_ira, args.bench_height, berm)
+            out.write(f"face angle for IRA {args.target_ira:g} deg: {face:.2f} deg\n")
+        else:
+            raise slopegeom.SlopeGeometryError("with --target-ira give --face or --berm, not both")
+    if face is None or berm is None:
+        raise slopegeom.SlopeGeometryError("give --face and --berm (or one with --target-ira)")
+    ramps = [float(v) for v in args.ramps.split(",") if v.strip()]
+    d = slopegeom.design(bench_height=args.bench_height, face_angle=face, berm=berm,
+                         benches=args.benches, ramps=ramps, min_berm=args.min_berm)  # fmt: skip
+    for line in slopegeom.report_lines(d):
+        out.write(line + "\n")
+    if args.csv:
+        with Path(args.csv).open("w", encoding="utf-8") as f:
+            f.write("distance,elevation\n")
+            for x, z in d.profile():
+                f.write(f"{x:.3f},{z:.3f}\n")
+        out.write(f"wrote {args.csv}\n")
+
+
+def _q_support(args: argparse.Namespace, out: TextIO) -> None:
+    s = qsupport.design(q=args.q, esr=args.esr, span=args.span, jr=args.jr, jn=args.jn,
+                        wall_height=args.wall_height)  # fmt: skip
+    for line in qsupport.report_lines(s):
+        out.write(line + "\n")
+
+
 def geotech_command(args: argparse.Namespace, out: TextIO) -> int:
+    if args.gt_command == "slope-geometry":
+        _slope_geometry(args, out)
+        return 0
+    if args.gt_command == "q-support":
+        _q_support(args, out)
+        return 0
     if args.gt_command == "planar":
         _planar(args, out)
         return 0

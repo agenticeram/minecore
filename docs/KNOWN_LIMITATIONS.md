@@ -708,6 +708,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Slope geometry and Q support (catalogue JT23/JT39)
+- Slope geometry is a single section of identical benches; varying bench
+  heights, stacked sectors and backbreak/achievable face angle are not
+  modelled here (pit design itself uses `pitopt.benchdesign`).
+- Q support gives the formulas only; the Grimstad-Barton chart support
+  category (bolt spacing, shotcrete thickness) is not digitised.
+
 ## Slope monitoring (catalogue JT42-JT44)
 - Reads prepared coordinate CSVs only; no live link to total stations,
   GNSS receivers or radar (JT41, JT45), no atmospheric/ATR corrections.
