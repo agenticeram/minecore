@@ -27,6 +27,12 @@ from minecore.geotech import rockmass as rm
 from minecore.gui.layout import fit_to_screen
 from minecore.gui.resource import _spin
 
+PILLAR_METHODS = {
+    "Üstel: K w^a / h^b (Hedley-Grant vb.)": "power",
+    "Doğrusal: s1 (A + B w/h) (Obert-Duvall, Bieniawski)": "linear",
+    "Lunder-Pakalnis": "lunder-pakalnis",
+}
+
 
 def _combo(items: object) -> QComboBox:
     c = QComboBox()
@@ -55,6 +61,7 @@ class RockMassDialog(QDialog):
         self.tabs.addTab(self._qs_tab(), "Q tahkimat")
         self.tabs.addTab(self._sg_tab(), "Şev geometrisi")
         self.tabs.addTab(self._tp_tab(), "Devrilme (Goodman-Bray)")
+        self.tabs.addTab(self._pi_tab(), "Topuk tasarımı")
 
     def _run(self, action: str, **kw: object) -> None:
         try:
@@ -264,4 +271,43 @@ class RockMassDialog(QDialog):
             upper=self.tp_upper.value(), base=self.tp_base.value(), dx=self.tp_dx.value(),
             blocks=int(self.tp_n.value()) or None, unit_weight=self.tp_gamma.value(),
             side_friction=self.tp_phid.value(), base_friction=self.tp_phib.value(),
+        )  # fmt: skip
+
+    def _pi_tab(self) -> QWidget:
+        w = QWidget()
+        f = QFormLayout(w)
+        self.pi_w = _spin(0.0, 0.0, 200.0, 0.5, 2)
+        self.pi_l = _spin(0.0, 0.0, 1000.0, 0.5, 2)
+        self.pi_room = _spin(0.0, 0.0, 100.0, 0.5, 2)
+        self.pi_cc = _spin(0.0, 0.0, 100.0, 0.5, 2)
+        self.pi_h = _spin(0.0, 0.0, 100.0, 0.5, 2)
+        self.pi_depth = _spin(0.0, 0.0, 5000.0, 10.0, 1)
+        self.pi_gamma = _spin(0.0, 0.0, 0.05, 0.001, 4)
+        self.pi_method = _combo(PILLAR_METHODS)
+        self.pi_k = _spin(0.0, 0.0, 1000.0, 1.0, 3)
+        self.pi_a = _spin(0.0, 0.0, 10.0, 0.01, 3)
+        self.pi_b = _spin(0.0, 0.0, 10.0, 0.01, 3)
+        self.pi_size = _spin(1.0, 0.0, 1.0, 0.01, 3)
+        self.pi_fs = _spin(0.0, 0.0, 10.0, 0.1, 2)
+        for label, wdg in (
+            ("Topuk genişliği w, m", self.pi_w), ("Topuk boyu l, m (0: şerit topuk)", self.pi_l),
+            ("Oda genişliği, m", self.pi_room), ("Ara galeri genişliği, m", self.pi_cc),
+            ("Topuk yüksekliği h, m", self.pi_h), ("Derinlik, m", self.pi_depth),
+            ("Birim hacim ağırlık, MN/m3", self.pi_gamma), ("Dayanım bağıntısı", self.pi_method),
+            ("K / s1 / UCS, MPa", self.pi_k), ("a / A / C1", self.pi_a), ("b / B / C2", self.pi_b),
+            ("Lunder-Pakalnis boyut katsayısı", self.pi_size),
+            ("Hedef FS (0: yok)", self.pi_fs),
+        ):  # fmt: skip
+            f.addRow(label, wdg)
+        self._button(f, "Topuk yükü, dayanımı ve FS", self.pillar)
+        return w
+
+    def pillar(self) -> None:
+        self._run(
+            "pillar", width=self.pi_w.value(), length=self.pi_l.value() or None,
+            room=self.pi_room.value(), crosscut=self.pi_cc.value(), height=self.pi_h.value(),
+            depth=self.pi_depth.value(), unit_weight=self.pi_gamma.value(),
+            method=PILLAR_METHODS[self.pi_method.currentText()], k=self.pi_k.value(),
+            a=self.pi_a.value(), b=self.pi_b.value(), size_factor=self.pi_size.value(),
+            target_fs=self.pi_fs.value() or None,
         )  # fmt: skip

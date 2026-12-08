@@ -68,3 +68,14 @@ def test_toppling_tab(qapp: QApplication) -> None:
         box.setValue(v)
     d.toppling()
     assert "toe force" in d.out.toPlainText()
+
+
+def test_pillar_tab(qapp: QApplication) -> None:
+    parent = QWidget()
+    d = RockMassDialog(parent)
+    for box, v in ((d.pi_w, 10), (d.pi_l, 10), (d.pi_room, 6), (d.pi_cc, 6), (d.pi_h, 5),
+                   (d.pi_depth, 500), (d.pi_gamma, 0.027), (d.pi_k, 133), (d.pi_a, 0.5),
+                   (d.pi_b, 0.75)):  # fmt: skip
+        box.setValue(v)
+    d.pillar()
+    assert "extraction ratio 60.9%" in d.out.toPlainText()

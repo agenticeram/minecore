@@ -342,6 +342,10 @@
     {
       "id": "JT21",
       "state": "SUBMITTED: Goodman-Bray block toppling (simplified planar-base geometry), toe force, FS on tan phi, 2026-12-08"
+    },
+    {
+      "id": "JT37",
+      "state": "SUBMITTED: pillar design (tributary load, power/linear/Lunder-Pakalnis strength, FS, width for target FS), 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

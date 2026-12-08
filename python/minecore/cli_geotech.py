@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from minecore.geotech import discontinuities as dc
-from minecore.geotech import planar, qsupport, slopegeom, toppling
+from minecore.geotech import pillars, planar, qsupport, slopegeom, toppling
 from minecore.geotech import rockmass as rm
 
 
@@ -88,6 +88,20 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - flat argparse declara
     pl.add_argument("--bolt", type=float, default=0.0, help="bolt force, kN per metre run")
     pl.add_argument("--bolt-plunge", type=float, default=0.0, help="below horizontal, degrees")
     pl.add_argument("--target-fs", type=float, help="report the bolt force for this FS")
+    pi = cmds.add_parser("pillar", help="room-and-pillar / rib pillar load, strength and FS")
+    pi.add_argument("--width", type=float, required=True, help="pillar width, m")
+    pi.add_argument("--length", type=float, help="pillar length, m (omit for rib pillars)")
+    pi.add_argument("--room", type=float, required=True, help="room width, m")
+    pi.add_argument("--crosscut", type=float, default=0.0, help="crosscut width, m")
+    pi.add_argument("--height", type=float, required=True, help="pillar height, m")
+    pi.add_argument("--depth", type=float, required=True, help="m")
+    pi.add_argument("--unit-weight", type=float, required=True, help="MN/m3 (e.g. 0.027)")
+    pi.add_argument("--method", choices=["power", "linear", "lunder-pakalnis"], required=True)
+    pi.add_argument("--k", type=float, required=True, help="K (power), sigma1 (linear), UCS (LP)")
+    pi.add_argument("--a", type=float, required=True, help="width exponent / A / C1")
+    pi.add_argument("--b", type=float, required=True, help="height exponent / B / C2")
+    pi.add_argument("--size-factor", type=float, default=1.0, help="Lunder-Pakalnis k")
+    pi.add_argument("--target-fs", type=float, help="also solve the pillar width for this FS")
     tp = cmds.add_parser("toppling", help="Goodman-Bray block toppling, toe force and FS")
     tp.add_argument("--height", type=float, required=True, help="slope height, m")
     tp.add_argument("--face", type=float, required=True, help="face angle, degrees")
@@ -254,26 +268,37 @@ def _q_support(args: argparse.Namespace, out: TextIO) -> None:
         out.write(line + "\n")
 
 
+def _pillar(args: argparse.Namespace, out: TextIO) -> None:
+    lay = pillars.Layout(args.width, args.length, args.room, args.crosscut, args.height)
+    st = pillars.Strength(args.method, args.k, args.a, args.b, args.size_factor)
+    kw = {"unit_weight": args.unit_weight, "depth": args.depth}
+    for line in pillars.report_lines(pillars.analyse(lay, st, **kw)):
+        out.write(line + "\n")
+    if args.target_fs is not None:
+        w = pillars.width_for(args.target_fs, lay, st, **kw)
+        out.write(f"pillar width for FS {args.target_fs:g}: {w:.2f} m\n")
+
+
+def _toppling(args: argparse.Namespace, out: TextIO) -> None:
+    r = toppling.analyse(height=args.height, face=args.face, upper=args.upper,
+                         base=args.base, dx=args.dx, unit_weight=args.unit_weight,
+                         side_friction=args.side_friction,
+                         base_friction=args.base_friction, count=args.blocks)  # fmt: skip
+    for line in toppling.report_lines(r):
+        out.write(line + "\n")
+
+
+_CALCULATORS = {
+    "slope-geometry": _slope_geometry, "pillar": _pillar, "toppling": _toppling,
+    "q-support": _q_support, "planar": _planar, "rmr": _rockmass, "q": _rockmass,
+    "smr": _rockmass, "hoek-brown": _rockmass,
+}  # fmt: skip
+
+
 def geotech_command(args: argparse.Namespace, out: TextIO) -> int:
-    if args.gt_command == "slope-geometry":
-        _slope_geometry(args, out)
-        return 0
-    if args.gt_command == "toppling":
-        r = toppling.analyse(height=args.height, face=args.face, upper=args.upper,
-                             base=args.base, dx=args.dx, unit_weight=args.unit_weight,
-                             side_friction=args.side_friction,
-                             base_friction=args.base_friction, count=args.blocks)  # fmt: skip
-        for line in toppling.report_lines(r):
-            out.write(line + "\n")
-        return 0
-    if args.gt_command == "q-support":
-        _q_support(args, out)
-        return 0
-    if args.gt_command == "planar":
-        _planar(args, out)
-        return 0
-    if args.gt_command in ("rmr", "q", "smr", "hoek-brown"):
-        _rockmass(args, out)
+    calc = _CALCULATORS.get(args.gt_command)
+    if calc is not None:
+        calc(args, out)
         return 0
     d = _load(args)
     out.write(f"{len(d)} planes read\n")

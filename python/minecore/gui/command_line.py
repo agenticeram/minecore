@@ -245,6 +245,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
     ("DUZLEMSELKAYMA", "Şev duraylılığı: düzlemsel kayma güvenlik katsayısı", "planar"),
+    ("TOPUK", "Yeraltı topuk tasarımı: yük, dayanım, güvenlik katsayısı", "pillar_design"),
     ("DEVRILME", "Şev duraylılığı: Goodman-Bray blok devrilmesi", "toppling"),
     ("SEVGEOMETRI", "Basamak, berm, rampalar arası ve genel şev açısı", "slope_geometry"),
     ("QTAHKIMAT", "Q sistemi: açıklık, bulon boyu, tahkimat basıncı", "rock_mass"),
