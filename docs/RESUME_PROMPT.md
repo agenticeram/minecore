@@ -23,7 +23,8 @@ bench geometry checks (OC15), and the survey logbook with control checks
 and a monthly survey report PDF (OC20), and blast prediction:
 Kuz-Ram/Swebrec fragmentation, vibration site law, airblast, flyrock
 (DP06-DP09), and geotechnics: discontinuities, stereonets, joint sets,
-Terzaghi weighting and kinematic analysis (JT01-JT05); see
+Terzaghi weighting and kinematic analysis (JT01-JT05), and rock mass
+classification: RMR89, Q, GSI, SMR, Hoek-Brown (JT07/JT08/JT10); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

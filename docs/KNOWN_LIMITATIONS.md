@@ -708,6 +708,17 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Rock mass classification (catalogue JT07/JT08/JT10)
+- RMR89 ratings use the interpolated charts for UCS, RQD and spacing and
+  the table classes for condition and groundwater; no RMR14, no MRMR.
+  The orientation adjustment is typed by the user, not derived.
+- GSI from RMR89'/Q' is an empirical estimate; no chart picker for GSI.
+- SMR covers planar and toppling (Romana 1985/Tomás 2007 F1-F3 forms);
+  wedge SMR and continuous SMR are not included.
+- Hoek-Brown values (sigma_ci, mi, D) are user inputs; the Mohr-Coulomb
+  fit uses the Hoek 2002 closed form, not a fit to a user stress range.
+  These are engineering estimates, not a design sign-off.
+
 ## Check point accuracy (catalogue OC12)
 - Only the accuracy report: MineCore does not do the photogrammetric
   adjustment (bundle block, GCP weighting); the product comes from the

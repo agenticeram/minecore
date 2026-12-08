@@ -14,7 +14,15 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): geotechnics start, catalogue JT01-JT05
+- 2026-12-08 (latest): rock mass classification, catalogue JT07/JT08/JT10
+  (`minecore.geotech.rockmass`: RMR89 ratings, Barton Q, GSI from RMR89'/Q'/
+  Jcond, Romana SMR with F1-F4, Hoek-Brown 2002 with mb/s/a, global
+  strength, Mohr-Coulomb fit over sigma3max (user value or slope/tunnel
+  formula) and Hoek-Diederichs Erm). CLI `geotech rmr|q|smr|hoek-brown`,
+  GUI Açık Ocak > "Kaya kütlesi..." (`gui/rockmass.py`), command word
+  KAYAKUTLE. Tests: hand-computed RMR/Q/SMR and an independent least-squares
+  check of c'/phi'.
+- 2026-12-08: geotechnics start, catalogue JT01-JT05
   (`minecore.geotech.discontinuities`, CLI `geotech stereonet|sets|
   kinematic`, GUI Açık Ocak > "Süreksizlikler..." (`gui/geotech.py`),
   command word STEREONET). Input dip/dipdir, RHR strike/dip, oriented-core

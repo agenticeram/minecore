@@ -12,6 +12,7 @@ import argparse
 from typing import Any, TextIO
 
 from minecore.geotech import discontinuities as dc
+from minecore.geotech import rockmass as rm
 
 
 def _pair(text: str) -> tuple[float, float]:
@@ -19,7 +20,7 @@ def _pair(text: str) -> tuple[float, float]:
     return float(a), float(b)
 
 
-def add_parsers(commands: Any) -> None:
+def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - flat argparse declarations
     g = commands.add_parser("geotech", help="discontinuities, stereonets, joint sets, kinematics")
     cmds = g.add_subparsers(dest="gt_command", metavar="ACTION", required=True)
     for name, text in (
@@ -50,6 +51,37 @@ def add_parsers(commands: Any) -> None:
             c.add_argument("--slope-dipdir", type=float, required=True)
             c.add_argument("--friction", type=float, required=True, help="degrees")
             c.add_argument("--lateral", type=float, required=True, help="lateral limit, degrees")
+    r = cmds.add_parser("rmr", help="RMR89 rock mass rating")
+    r.add_argument("--ucs", type=float, required=True, help="intact UCS, MPa")
+    r.add_argument("--rqd", type=float, required=True, help="%%")
+    r.add_argument("--spacing", type=float, required=True, help="joint spacing, m")
+    r.add_argument("--condition", type=float, help="condition rating 0-30 (or the five terms)")
+    r.add_argument("--persistence", type=float, help="m")
+    r.add_argument("--aperture", type=float, help="mm")
+    r.add_argument("--roughness", choices=list(rm.ROUGHNESS))
+    r.add_argument("--infilling", choices=list(rm.INFILLING))
+    r.add_argument("--weathering", choices=list(rm.WEATHERING))
+    r.add_argument("--groundwater", choices=list(rm.GROUNDWATER), required=True)
+    r.add_argument("--adjustment", type=float, default=0.0, help="orientation adjustment (<= 0)")
+    q = cmds.add_parser("q", help="Barton Q and GSI from Q'")
+    for k in ("rqd", "jn", "jr", "ja", "jw", "srf"):
+        q.add_argument(f"--{k}", type=float, required=True)
+    sm = cmds.add_parser("smr", help="Romana slope mass rating")
+    sm.add_argument("--rmr-basic", type=float, required=True)
+    sm.add_argument("--joint", required=True, help="joint DIP/DIPDIR")
+    sm.add_argument("--slope", required=True, help="slope DIP/DIPDIR")
+    sm.add_argument("--mode", choices=["planar", "toppling"], required=True)
+    sm.add_argument("--method", choices=list(rm.F4), required=True, help="excavation method")
+    hb = cmds.add_parser("hoek-brown", help="Hoek-Brown 2002, Mohr-Coulomb fit, rock mass modulus")
+    hb.add_argument("--sigma-ci", type=float, required=True, help="intact UCS, MPa")
+    hb.add_argument("--gsi", type=float, required=True)
+    hb.add_argument("--mi", type=float, required=True)
+    hb.add_argument("--d", type=float, required=True, help="disturbance factor 0-1")
+    hb.add_argument("--sigma3-max", type=float, help="MPa (or --application)")
+    hb.add_argument("--application", choices=["slope", "tunnel"])
+    hb.add_argument("--unit-weight", type=float, help="MN/m3 (e.g. 0.027)")
+    hb.add_argument("--depth", type=float, help="slope height or tunnel depth, m")
+    hb.add_argument("--ei", type=float, help="intact modulus, MPa (adds Erm)")
 
 
 def _load(args: argparse.Namespace) -> dc.Discontinuities:
@@ -76,7 +108,52 @@ def _sets(d: dc.Discontinuities, args: argparse.Namespace, out: TextIO) -> list[
     return sets
 
 
+def _rockmass(args: argparse.Namespace, out: TextIO) -> None:
+    if args.gt_command == "rmr":
+        cond = args.condition
+        if cond is None:
+            terms = (args.persistence, args.aperture, args.roughness, args.infilling,
+                     args.weathering)  # fmt: skip
+            if None in terms:
+                raise rm.RockMassError("give --condition or all five condition terms")
+            cond = rm.rating_condition(*terms)
+        r = rm.rmr89(ucs_mpa=args.ucs, rqd=args.rqd, spacing_m=args.spacing, condition=cond,
+                     groundwater=args.groundwater, adjustment=args.adjustment)  # fmt: skip
+        out.write(f"ratings: UCS {r.ucs:g}, RQD {r.rqd:g}, spacing {r.spacing:g}, condition "
+                  f"{r.condition:g}, groundwater {r.groundwater:g}\n")  # fmt: skip
+        out.write(f"RMR89 basic {r.basic:g}, adjusted {r.total:g}: class {r.rock_class}\n")
+        dry = r.basic - r.groundwater + 15
+        if dry > 23:
+            out.write(f"GSI = RMR89' - 5 = {rm.gsi_from_rmr(dry):g} (RMR89' {dry:g}, dry)\n")
+    elif args.gt_command == "q":
+        q = rm.q_value(args.rqd, args.jn, args.jr, args.ja, args.jw, args.srf)
+        out.write(f"Q = {q:.3g}: {rm.q_class(q)}\n")
+        gsi = rm.gsi_from_q(args.rqd, args.jn, args.jr, args.ja)
+        out.write(f"GSI = 9 ln Q' + 44 = {gsi:.0f}\n")
+    elif args.gt_command == "smr":
+        jd, jdd = _pair(args.joint)
+        sd, sdd = _pair(args.slope)
+        s = rm.smr(rmr_basic=args.rmr_basic, joint_dip=jd, joint_dipdir=jdd, slope_dip=sd,
+                   slope_dipdir=sdd, mode=args.mode, method=args.method)  # fmt: skip
+        out.write(f"F1 {s.f1:.2f}, F2 {s.f2:.2f}, F3 {s.f3:g}, F4 {s.f4:g}\n")
+        out.write(f"SMR = {s.value:.1f}: class {s.rock_class}\n")
+    else:
+        h = rm.hoek_brown(sigma_ci=args.sigma_ci, gsi=args.gsi, mi=args.mi, d=args.d,
+                          sigma3_max=args.sigma3_max, application=args.application,
+                          unit_weight=args.unit_weight, depth=args.depth, ei=args.ei)  # fmt: skip
+        out.write(f"mb {h.mb:.4f}, s {h.s:.6f}, a {h.a:.4f}\n")
+        out.write(f"uniaxial {h.sigma_c:.3f} MPa, tensile {h.sigma_t:.4f} MPa, "
+                  f"global {h.sigma_cm:.3f} MPa\n")  # fmt: skip
+        out.write(f"Mohr-Coulomb fit to sigma3max {h.sigma3_max:.3f} MPa: c' {h.cohesion:.3f} MPa, "
+                  f"phi' {h.friction:.1f} deg\n")  # fmt: skip
+        if h.modulus is not None:
+            out.write(f"rock mass modulus Erm {h.modulus:,.0f} MPa\n")
+
+
 def geotech_command(args: argparse.Namespace, out: TextIO) -> int:
+    if args.gt_command in ("rmr", "q", "smr", "hoek-brown"):
+        _rockmass(args, out)
+        return 0
     d = _load(args)
     out.write(f"{len(d)} planes read\n")
     if args.gt_command == "sets":

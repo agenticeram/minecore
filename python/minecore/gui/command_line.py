@@ -242,6 +242,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("BASAMAKKONTROL", "Ölçülen basamak geometrisi: şev açısı, yükseklik, berm", "bench_check"),
     ("OLCUMKAYIT", "Ölçme kayıt defteri ve kontrol noktası kontrolü", "survey_log"),
     ("OLCUMRAPOR", "Aylık ölçme raporu (PDF): kayıtlar, kontroller, stoklar", "survey_report"),
+    ("KAYAKUTLE", "Kaya kütlesi sınıflaması: RMR, Q, GSI, SMR, Hoek-Brown", "rock_mass"),
     ("PATLATMATAHMIN", "Parçalanma, yer titreşimi, hava şoku, taş fırlaması", "blast_predict"),
     ("STEREONET", "Süreksizlikler: stereonet, eklem takımları, kinematik analiz", "geotech"),
     ("RUHSAT", "Ruhsat sınırı, alanı ve sınır kontrolü (emniyet mesafesi)", "licence"),
