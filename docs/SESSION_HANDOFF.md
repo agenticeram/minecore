@@ -14,7 +14,14 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): rock mass classification, catalogue JT07/JT08/JT10
+- 2026-12-08 (latest): plane failure, catalogue JT19
+  (`minecore.geotech.planar`: Hoek-Bray block with tension crack in the
+  upper surface, crack water U/V, horizontal seismic coefficient, bolt at a
+  plunge, critical crack depth, bolt force for a target FS, FS vs water
+  fill). CLI `geotech planar`, GUI Açık Ocak > "Şev duraylılığı: düzlemsel
+  kayma..." (`gui/planar.py`), command word DUZLEMSELKAYMA. Test: FS
+  equals an independent vector force sum with polygon area.
+- 2026-12-08: rock mass classification, catalogue JT07/JT08/JT10
   (`minecore.geotech.rockmass`: RMR89 ratings, Barton Q, GSI from RMR89'/Q'/
   Jcond, Romana SMR with F1-F4, Hoek-Brown 2002 with mb/s/a, global
   strength, Mohr-Coulomb fit over sigma3max (user value or slope/tunnel

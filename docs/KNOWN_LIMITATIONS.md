@@ -708,6 +708,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Plane failure (catalogue JT19)
+- Hoek-Bray 2-D block only: tension crack in a horizontal upper surface
+  behind the crest; no crack in the face, no inclined upper slope, no
+  curved or stepped planes. Water is the triangular crack/uplift case.
+- Linear Mohr-Coulomb on the plane (no Barton-Bandis); deterministic FS
+  only (probabilistic FS is JT16). Bolt force is per metre of slope run.
+
 ## Rock mass classification (catalogue JT07/JT08/JT10)
 - RMR89 ratings use the interpolated charts for UCS, RQD and spacing and
   the table classes for condition and groundwater; no RMR14, no MRMR.

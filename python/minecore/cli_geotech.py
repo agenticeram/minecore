@@ -12,6 +12,7 @@ import argparse
 from typing import Any, TextIO
 
 from minecore.geotech import discontinuities as dc
+from minecore.geotech import planar
 from minecore.geotech import rockmass as rm
 
 
@@ -72,6 +73,20 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - flat argparse declara
     sm.add_argument("--slope", required=True, help="slope DIP/DIPDIR")
     sm.add_argument("--mode", choices=["planar", "toppling"], required=True)
     sm.add_argument("--method", choices=list(rm.F4), required=True, help="excavation method")
+    pl = cmds.add_parser("planar", help="plane failure FS (tension crack, water, seismic, bolts)")
+    pl.add_argument("--height", type=float, required=True, help="slope height, m")
+    pl.add_argument("--face", type=float, required=True, help="face angle, degrees")
+    pl.add_argument("--plane", type=float, required=True, help="sliding plane dip, degrees")
+    pl.add_argument("--crack-depth", required=True, help="tension crack depth m, or 'critical'")
+    pl.add_argument("--unit-weight", type=float, required=True, help="rock, kN/m3")
+    pl.add_argument("--cohesion", type=float, required=True, help="on the plane, kPa")
+    pl.add_argument("--friction", type=float, required=True, help="on the plane, degrees")
+    pl.add_argument("--water-fill", type=float, default=0.0, help="crack filled, %% of depth")
+    pl.add_argument("--water-unit-weight", type=float, default=9.81, help="kN/m3")
+    pl.add_argument("--seismic", type=float, default=0.0, help="horizontal coefficient, g")
+    pl.add_argument("--bolt", type=float, default=0.0, help="bolt force, kN per metre run")
+    pl.add_argument("--bolt-plunge", type=float, default=0.0, help="below horizontal, degrees")
+    pl.add_argument("--target-fs", type=float, help="report the bolt force for this FS")
     hb = cmds.add_parser("hoek-brown", help="Hoek-Brown 2002, Mohr-Coulomb fit, rock mass modulus")
     hb.add_argument("--sigma-ci", type=float, required=True, help="intact UCS, MPa")
     hb.add_argument("--gsi", type=float, required=True)
@@ -150,7 +165,39 @@ def _rockmass(args: argparse.Namespace, out: TextIO) -> None:
             out.write(f"rock mass modulus Erm {h.modulus:,.0f} MPa\n")
 
 
+def _planar(args: argparse.Namespace, out: TextIO) -> None:
+    if str(args.crack_depth).lower() == "critical":
+        z = planar.critical_crack(args.height, args.face, args.plane)
+    else:
+        z = float(args.crack_depth)
+    g = planar.geometry(args.height, args.face, args.plane, z)
+    kw = {"unit_weight": args.unit_weight, "cohesion": args.cohesion,
+          "friction": args.friction, "water_unit_weight": args.water_unit_weight,
+          "seismic": args.seismic}  # fmt: skip
+    r = planar.analyse(g, water_depth=args.water_fill / 100 * z, bolt=args.bolt,
+                       bolt_plunge=args.bolt_plunge, **kw)  # fmt: skip
+    for line in planar.report_lines(r):
+        out.write(line + "\n")
+    out.write("water fill %:  " + "  ".join(f"{p:>6d}" for p in range(0, 101, 25)) + "\n")
+    fss = [
+        planar.analyse(g, water_depth=p / 100 * z, bolt=args.bolt, bolt_plunge=args.bolt_plunge,
+                       **kw).fs
+        for p in range(0, 101, 25)
+    ]  # fmt: skip
+    out.write("FS:            " + "  ".join(f"{f:6.3f}" for f in fss) + "\n")
+    if args.target_fs is not None:
+        t = planar.bolt_for(args.target_fs, g, args.bolt_plunge,
+                            water_depth=args.water_fill / 100 * z, **kw)  # fmt: skip
+        out.write(
+            f"bolt force for FS {args.target_fs:g} at plunge {args.bolt_plunge:g} deg: "
+            f"{t:,.1f} kN per metre of slope (total, 0 if already met)\n"
+        )
+
+
 def geotech_command(args: argparse.Namespace, out: TextIO) -> int:
+    if args.gt_command == "planar":
+        _planar(args, out)
+        return 0
     if args.gt_command in ("rmr", "q", "smr", "hoek-brown"):
         _rockmass(args, out)
         return 0
