@@ -54,6 +54,7 @@ class RockMassDialog(QDialog):
         self.tabs.addTab(self._hb_tab(), "Hoek-Brown")
         self.tabs.addTab(self._qs_tab(), "Q tahkimat")
         self.tabs.addTab(self._sg_tab(), "Şev geometrisi")
+        self.tabs.addTab(self._tp_tab(), "Devrilme (Goodman-Bray)")
 
     def _run(self, action: str, **kw: object) -> None:
         try:
@@ -231,4 +232,36 @@ class RockMassDialog(QDialog):
             berm=None if mode == 1 else self.sg_berm.value(), benches=int(self.sg_n.value()),
             ramps=self.sg_ramps.text(), min_berm=self.sg_min.value() or None,
             target_ira=self.sg_ira.value() if mode else None, csv=None,
+        )  # fmt: skip
+
+    def _tp_tab(self) -> QWidget:
+        w = QWidget()
+        f = QFormLayout(w)
+        self.tp_h = _spin(0.0, 0.0, 2000.0, 1.0, 1)
+        self.tp_face = _spin(0.0, 0.0, 90.0, 1.0, 1)
+        self.tp_upper = _spin(0.0, 0.0, 89.0, 1.0, 1)
+        self.tp_base = _spin(0.0, 0.0, 89.0, 1.0, 1)
+        self.tp_dx = _spin(0.0, 0.0, 100.0, 0.5, 2)
+        self.tp_n = _spin(0.0, 0.0, 10000.0, 1.0, 0)
+        self.tp_gamma = _spin(0.0, 0.0, 40.0, 0.5, 2)
+        self.tp_phid = _spin(0.0, 0.0, 70.0, 1.0, 1)
+        self.tp_phib = _spin(0.0, 0.0, 70.0, 1.0, 1)
+        for label, wdg in (
+            ("Şev yüksekliği, m", self.tp_h), ("Şev yüzü açısı, derece", self.tp_face),
+            ("Üst şev açısı, derece", self.tp_upper), ("Blok tabanı eğimi, derece", self.tp_base),
+            ("Blok genişliği, m", self.tp_dx), ("Blok sayısı (0: otomatik)", self.tp_n),
+            ("Birim hacim ağırlık, kN/m3", self.tp_gamma),
+            ("Blok yüzleri sürtünme açısı, derece", self.tp_phid),
+            ("Taban sürtünme açısı, derece", self.tp_phib),
+        ):  # fmt: skip
+            f.addRow(label, wdg)
+        self._button(f, "Devrilme analizini yap", self.toppling)
+        return w
+
+    def toppling(self) -> None:
+        self._run(
+            "toppling", height=self.tp_h.value(), face=self.tp_face.value(),
+            upper=self.tp_upper.value(), base=self.tp_base.value(), dx=self.tp_dx.value(),
+            blocks=int(self.tp_n.value()) or None, unit_weight=self.tp_gamma.value(),
+            side_friction=self.tp_phid.value(), base_friction=self.tp_phib.value(),
         )  # fmt: skip

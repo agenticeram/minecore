@@ -338,6 +338,10 @@
     {
       "id": "JT46",
       "state": "SUBMITTED: probe inclinometer reduction (A/B, resultant, azimuth, checksums, shear zones, charts), 2026-12-08"
+    },
+    {
+      "id": "JT21",
+      "state": "SUBMITTED: Goodman-Bray block toppling (simplified planar-base geometry), toe force, FS on tan phi, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

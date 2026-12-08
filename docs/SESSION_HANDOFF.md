@@ -14,7 +14,15 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): inclinometer, catalogue JT46
+- 2026-12-08 (latest): block toppling, catalogue JT21
+  (`minecore.geotech.toppling`: Goodman-Bray recursion from the top block,
+  toppling/sliding/stable per block, toe force P0, FS on tan phi by
+  bisection; simplified geometry: planar common base, block height at the
+  centreline, contacts at the lower neighbour's top). CLI `geotech
+  toppling`, tab in the rock mass dialog, menu "Şev duraylılığı: blok
+  devrilmesi...", command word DEVRILME. Tests: single-block toppling and
+  sliding criteria, force and moment balance of every block, FS zeroes P0.
+- 2026-12-08: inclinometer, catalogue JT46
   (`minecore.geotech.inclinometer`: CSV date,depth,a0,a180,b0,b180; dev =
   L (R0 - R180) / 2K, cumulative from the fixed bottom, minus baseline;
   resultant and azimuth from the A0 groove azimuth; checksum spread; shear
