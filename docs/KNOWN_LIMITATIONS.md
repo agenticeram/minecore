@@ -708,6 +708,12 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Pillar design (catalogue JT37)
+- Tributary area load only: no abutment/span effects (pressure arch),
+  no numerical stress; uniform pillars. Strength coefficients are user
+  inputs and only as good as their calibration to the site; no
+  probabilistic FS.
+
 ## Block toppling (catalogue JT21)
 - Simplified Goodman-Bray geometry: rectangular blocks on one planar base
   (the original stepped base and its a1/a2/b constants are not used),

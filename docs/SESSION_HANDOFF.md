@@ -14,7 +14,13 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): block toppling, catalogue JT21
+- 2026-12-08 (latest): pillar design, catalogue JT37
+  (`minecore.geotech.pillars`: tributary area load for square, rectangular
+  and rib pillars, effective width 4A/C, strength by user-coefficient power
+  law, linear (Obert-Duvall/Bieniawski form) or Lunder-Pakalnis; FS and
+  the pillar width for a target FS). CLI `geotech pillar`, tab in the rock
+  mass dialog, menu "Yeraltı: topuk tasarımı...", command word TOPUK.
+- 2026-12-08: block toppling, catalogue JT21
   (`minecore.geotech.toppling`: Goodman-Bray recursion from the top block,
   toppling/sliding/stable per block, toe force P0, FS on tan phi by
   bisection; simplified geometry: planar common base, block height at the
