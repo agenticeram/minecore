@@ -458,6 +458,7 @@ class MainWindow(QMainWindow):
         action(pit, "Delme-patlatma tasarımı (dilim, aralık, şarj, delik planı)...", self.blast)
         action(pit, "Süreksizlikler: stereonet, eklem takımları, kinematik analiz...", self.geotech)
         action(pit, "Kaya kütlesi: RMR, Q, GSI, SMR, Hoek-Brown...", self.rock_mass)
+        action(pit, "Şev duraylılığı: düzlemsel kayma (FS, su, deprem, bulon)...", self.planar)
         action(
             pit,
             "Patlatma tahmini: parçalanma, titreşim, hava şoku, taş fırlaması...",
@@ -1666,6 +1667,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.geotech import GeotechDialog  # noqa: PLC0415
 
         GeotechDialog(self).exec()
+
+    def planar(self) -> None:
+        from minecore.gui.planar import PlanarDialog  # noqa: PLC0415
+
+        PlanarDialog(self).exec()
 
     def rock_mass(self) -> None:
         from minecore.gui.rockmass import RockMassDialog  # noqa: PLC0415
