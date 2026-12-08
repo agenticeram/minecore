@@ -708,6 +708,14 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Slope monitoring (catalogue JT42-JT44)
+- Reads prepared coordinate CSVs only; no live link to total stations,
+  GNSS receivers or radar (JT41, JT45), no atmospheric/ATR corrections.
+- Velocity is the vector change over the window; no filtering of noisy
+  readings besides the window. Inverse velocity is a linear Fukuzono fit
+  from a user onset: a trend extrapolation, not a failure guarantee.
+- TARP gives the level name only; actions and notifications are not sent.
+
 ## Plane failure (catalogue JT19)
 - Hoek-Bray 2-D block only: tension crack in a horizontal upper surface
   behind the crest; no crack in the face, no inclined upper slope, no
