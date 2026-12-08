@@ -166,4 +166,8 @@ minecore-cli geotech stereonet eklemler.csv --png stereonet.png --count 3 --slop
 minecore-cli geotech sets eklemler.csv --count 3 --csv takimlar.csv --terzaghi 90/0 --max-weight 10
 minecore-cli geotech kinematic eklemler.csv --slope-dip 60 --slope-dipdir 90 --friction 30 --lateral 20
 minecore-cli geotech sets karot.csv --format alpha-beta --count 2
+minecore-cli geotech rmr --ucs 80 --rqd 70 --spacing 0.4 --persistence 2 --aperture 0.5 --roughness rough --infilling none --weathering slightly --groundwater damp
+minecore-cli geotech q --rqd 80 --jn 9 --jr 3 --ja 1 --jw 1 --srf 1
+minecore-cli geotech smr --rmr-basic 60 --joint 40/100 --slope 60/110 --mode planar --method presplit
+minecore-cli geotech hoek-brown --sigma-ci 50 --gsi 50 --mi 10 --d 0.7 --application slope --unit-weight 0.027 --depth 100 --ei 20000
 ```
