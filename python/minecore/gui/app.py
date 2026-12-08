@@ -456,6 +456,12 @@ class MainWindow(QMainWindow):
         action(pit, "Ocağı DXF olarak dışa aktar, ocak yüzeyi oluştur...", self.export_pit)
         action(pit, "Dönem sonu yüzeyleri (çizelgeden), DXF...", self.export_periods)
         action(pit, "Delme-patlatma tasarımı (dilim, aralık, şarj, delik planı)...", self.blast)
+        action(pit, "Süreksizlikler: stereonet, eklem takımları, kinematik analiz...", self.geotech)
+        action(
+            pit,
+            "Patlatma tahmini: parçalanma, titreşim, hava şoku, taş fırlaması...",
+            self.blast_predict,
+        )
         action(pit, "Döküm sahası tasarımı (kat, şev, berm, kapasite)...", self.dump)
         action(pit, "Taban çizgisinden pit tasarımı (elle, rampalı)...", self.toe_design)
         action(pit, "Tenör kontrolü (patlatma deliklerinden kazı hatları)...", self.grade_control)
@@ -471,6 +477,11 @@ class MainWindow(QMainWindow):
         action(pit, "Ölçme: kontrol noktası doğruluğu (drone, lidar, DSM)...", self.accuracy)
         action(pit, "Yeraltı tarama: galeri profili, aşırı/eksik kazı...", self.drive_scan)
         action(pit, "Yeraltı tarama: pano dilüsyonu, ELOS...", self.stope_scan)
+        action(
+            pit,
+            "Ölçülen basamak geometrisi: şev açısı, yükseklik, berm...",
+            self.bench_check,
+        )
         pit.addSeparator()
         action(pit, "Ruhsat sınırı: köşe koordinatları, alan, sınır kontrolü...", self.licence)
         action(pit, "CBS katmanları: SHP, GPKG, KML, GeoJSON al / ver...", self.gis_layers)
@@ -1612,6 +1623,25 @@ class MainWindow(QMainWindow):
     def stope_scan(self) -> None:
         self._scan_conform("stope")
 
+    def bench_check(self) -> None:
+        from minecore.gui.benchcheck import BenchCheckDialog  # noqa: PLC0415
+
+        dialog = BenchCheckDialog(self._need_project(), self)
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
+
+    def _survey_log(self, tab: str) -> None:
+        from minecore.gui.surveylog import SurveyLogDialog  # noqa: PLC0415
+
+        SurveyLogDialog(self._need_project(), self, tab).exec()
+
+    def survey_log(self) -> None:
+        self._survey_log("log")
+
+    def survey_report(self) -> None:
+        self._survey_log("report")
+
     def _gis_dialog(self, tab: str) -> None:
         from minecore.gui.gis import GisDialog  # noqa: PLC0415
 
@@ -1630,6 +1660,16 @@ class MainWindow(QMainWindow):
         from minecore.gui.survey import SurveyDialog  # noqa: PLC0415
 
         SurveyDialog(self._need_project(), self).exec()
+
+    def geotech(self) -> None:
+        from minecore.gui.geotech import GeotechDialog  # noqa: PLC0415
+
+        GeotechDialog(self).exec()
+
+    def blast_predict(self) -> None:
+        from minecore.gui.blastpredict import BlastPredictDialog  # noqa: PLC0415
+
+        BlastPredictDialog(self).exec()
 
     def blast(self) -> None:
         from minecore.gui.blast import BlastDialog  # noqa: PLC0415

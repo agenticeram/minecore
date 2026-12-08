@@ -657,6 +657,23 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   the scan void must be a closed solid (OBJ/STL/DXF 3DFACE).
 - No tonnes/grade dilution from the block model yet; tonnes use one density.
 
+## Bench crest/toe lines and bench geometry (catalogue OC15)
+
+- Crest/toe lines are traced on a grid: their plan position is good to
+  about half a cell. The measured angles, heights and berms come from
+  profiles on the TIN (sample step 0.1 m by default), not from the lines.
+- Discontinuity (joint plane) extraction from point clouds, part of OC15,
+  is not built yet.
+- Ramps and other sloping surfaces steeper than the face limit are traced
+  as faces; berms narrower than the profile step are not seen.
+
+## Survey logbook and monthly report (catalogue OC20)
+
+- The PDF report is plain text pages (monospace tables), not a designed
+  template; no company logo, no plots. Month-end excavation results are
+  not stored in the project, so they enter the report as CSV tables.
+- Logbook entries cannot be edited or deleted from the CLI/GUI yet.
+
 ## Bench crest and toe lines (catalogue OC15 part)
 - One face angle for the whole surface: a triangle is face or bench by its
   own slope only. Noisy scans give short pieces and ragged lines; clean the
@@ -671,6 +688,26 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Catalogue validation numbers (`09_olcme_cbs.txt`) were not available;
   tests use a straight benched wall and a conical pit with exact lines.
 
+## Blast prediction (catalogue DP06-DP09)
+
+- Fragmentation is Kuz-Ram with the Cunningham (1987) uniformity index; no
+  timing (Kuz-Ram 2005 delay term), no xmax from joint spacing, no
+  calibration to measured fragmentation (image analysis) yet.
+- Vibration site law is one line for all records: no frequency analysis,
+  no per-direction laws, no USBM/DIN frequency-dependent limit curves.
+- Flyrock is the empirical Richards and Moore model; the site constant k
+  must come from site observation.
+- Not linked to the drill-and-blast design dialog yet: values are typed.
+
+## Discontinuities and kinematics (catalogue JT01-JT05)
+
+- Kinematics are the Markland tests with lateral limits (counts and %),
+  not factors of safety; no Hocking refinement for wedges sliding on one
+  plane, no direct toppling. Limit-equilibrium analyses (JT19-JT21) are
+  separate catalogue items.
+- Sets come from k-means with a user set count; no automatic choice of
+  the number of sets, no Bingham statistics.
+- Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
 ## Check point accuracy (catalogue OC12)
 - Only the accuracy report: MineCore does not do the photogrammetric
   adjustment (bundle block, GCP weighting); the product comes from the

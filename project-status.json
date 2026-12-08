@@ -293,15 +293,27 @@
     },
     {
       "id": "OC04-OC05",
-      "state": "SUBMITTED via PR: coded field data, automatic drawing, stake-out, 2026-12-08"
+      "state": "INTEGRATED via PR #88: coded field data, automatic drawing, stake-out, 2026-12-08"
     },
     {
       "id": "OC16",
-      "state": "SUBMITTED via PR: drive scan over/underbreak, stope dilution and ELOS, 2026-12-08"
+      "state": "INTEGRATED via PR #89: drive scan over/underbreak, stope dilution and ELOS, 2026-12-08"
     },
     {
       "id": "OC15",
-      "state": "SUBMITTED via PR: bench crest/toe lines and design check (discontinuities not done), 2026-12-08"
+      "state": "INTEGRATED via PR #91 (crest/toe lines vs design lines, surface crest-toe) and PR #90 (bench face angle, height, berm by profiles, survey benches); discontinuity extraction not yet, 2026-12-08"
+    },
+    {
+      "id": "OC20",
+      "state": "SUBMITTED: survey logbook, control checks, monthly survey report PDF, 2026-12-08"
+    },
+    {
+      "id": "DP06-DP09",
+      "state": "SUBMITTED: Kuz-Ram/Swebrec, vibration site law, airblast, flyrock, 2026-12-08"
+    },
+    {
+      "id": "JT01-JT05",
+      "state": "SUBMITTED: discontinuity input/conversion, stereonet, sets, Terzaghi, Markland kinematics, 2026-12-08"
     },
     {
       "id": "OC12",

@@ -18,7 +18,12 @@ areas and an outside/safety-distance check (OC17, OC18), and traverses and
 least-squares network adjustment with error ellipses (OC02, OC03), and
 coded field data (CSV, Leica GSI) with automatic drawing and stake-out
 (OC04, OC05), and underground scan conformance: drive over/underbreak,
-stope dilution and ELOS (OC16); see
+stope dilution and ELOS (OC16), and bench crest/toe lines with as-built
+bench geometry checks (OC15), and the survey logbook with control checks
+and a monthly survey report PDF (OC20), and blast prediction:
+Kuz-Ram/Swebrec fragmentation, vibration site law, airblast, flyrock
+(DP06-DP09), and geotechnics: discontinuities, stereonets, joint sets,
+Terzaghi weighting and kinematic analysis (JT01-JT05); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

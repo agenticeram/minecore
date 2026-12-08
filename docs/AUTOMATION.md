@@ -88,6 +88,24 @@ minecore-cli survey stope-scan proje.mcproj pano_tasarim pano_cms --hw-dip-dir 9
     --cell 0.25 --density 2.8 --csv elos.csv
 ```
 
+## Bench crest/toe lines and bench geometry check
+
+```
+minecore-cli survey benches proje.mcproj olcum_yuzey --face-min 45 --cell 0.5 ^
+    --min-area 20 --min-length 10 --spacing 10 --reach 40 ^
+    --design-angle 70 --angle-tol 3 --design-height 10 --height-tol 0.5 --min-berm 7 ^
+    --save tepe_topuk --csv basamak.csv --dxf tepe_topuk.dxf
+```
+
+## Survey logbook and monthly report
+
+```
+minecore-cli survey log proje.mcproj --date 2026-11-27 --kind stockpile --surveyor "A. Yilmaz" ^
+    --instrument "GNSS RTK" --known nirengi.csv --measured kontrol.csv --plan-tol 0.03 --z-tol 0.05
+minecore-cli survey log-list proje.mcproj --from 2026-11-01 --to 2026-11-30 --csv kayit.csv
+minecore-cli survey report proje.mcproj --month 2026-11 --title "X Ocagi" ^
+    --table "Ay sonu kazi" ay_sonu.csv --pdf kasim_raporu.pdf
+
 ## Bench crest and toe lines
 
 ```
@@ -128,3 +146,24 @@ own tools runs and reloads when the project changes. Reading commands
 
 The same commands can be typed into the workbench's own command line
 (bottom dock); there the open project's path is filled in.
+
+## Blast prediction
+
+```
+minecore-cli blast-predict frag --rock-factor 7 --powder-factor 0.5 --charge 250 --burden 3 ^
+    --spacing 3.6 --diameter 102 --deviation 0.3 --bottom 2 --column 5 --bench 10 --xmax 150
+minecore-cli blast-predict vibration-fit kayitlar.csv --beta 0.5 --confidence 0.95 ^
+    --limit 10 --distance 300,500,800
+minecore-cli blast-predict airblast --k 185 --alpha 1.2 --charge 100 --distance 500 --limit-db 120
+minecore-cli blast-predict flyrock --k 13.5 --diameter 115 --density 0.85 --burden 3.5 ^
+    --stemming 3 --angle 90 --safety 2
+```
+
+## Discontinuities: stereonet, sets, kinematics
+
+```
+minecore-cli geotech stereonet eklemler.csv --png stereonet.png --count 3 --slope 60/090 --friction 30
+minecore-cli geotech sets eklemler.csv --count 3 --csv takimlar.csv --terzaghi 90/0 --max-weight 10
+minecore-cli geotech kinematic eklemler.csv --slope-dip 60 --slope-dipdir 90 --friction 30 --lateral 20
+minecore-cli geotech sets karot.csv --format alpha-beta --count 2
+```

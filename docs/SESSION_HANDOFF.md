@@ -14,6 +14,50 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): geotechnics start, catalogue JT01-JT05
+  (`minecore.geotech.discontinuities`, CLI `geotech stereonet|sets|
+  kinematic`, GUI Açık Ocak > "Süreksizlikler..." (`gui/geotech.py`),
+  command word STEREONET). Input dip/dipdir, RHR strike/dip, oriented-core
+  alpha/beta (top-of-core reference, clockwise looking down hole; checked:
+  angle to the core axis equals alpha for random cases). Lower-hemisphere
+  equal-area/equal-angle nets, 1 % counting-circle density, axial
+  spherical k-means sets with Fisher K and 95 % cone, Terzaghi weights
+  with a user cap, Markland planar/wedge/flexural-toppling tests with user
+  friction and lateral limit.
+- 2026-12-08 (latest): blast prediction, catalogue DP06-DP09
+  (`minecore.blastperf`, CLI `blast-predict frag|vibration|vibration-fit|
+  airblast|flyrock`, GUI Açık Ocak > "Patlatma tahmini..."
+  (`gui/blastpredict.py`), command word PATLATMATAHMIN). Kuz-Ram X50 and
+  Cunningham uniformity, Rosin-Rammler and Swebrec (b from n so the slopes
+  match at X50); PPV = K SD^-alpha with square/cube-root scaling, site law
+  fitted to monitoring records with a one-sided Student-t upper line, max
+  charge per delay for a PPV limit; airblast Pa and dB(L); Richards and
+  Moore flyrock (face burst, cratering, rifling) times a user safety
+  factor. All constants and limits are user inputs. Another thread merged
+  `benchlines.py` (crest/toe vs design lines, PR #91); `survey benches`
+  (this thread) measures face angle/height/berm by profiles: both kept.
+- 2026-12-08 (latest): survey logbook and monthly report, catalogue OC20
+  (`minecore.survey.logbook`). Logbook entries are project objects
+  (`survey_log`): date, kind, surveyor, instrument, CRS, files, note and an
+  optional control check (measured vs known control points; dY, dX, dZ,
+  plan residual against user tolerances; unmatched names listed). Monthly
+  report: entries, control checks, stockpile surveys of the month with the
+  change since the previous survey, extra CSV tables; text and A4 PDF
+  (matplotlib text pages, signature lines). CLI `survey log|log-list|
+  report`; GUI Açık Ocak > "Ölçme kayıt defteri..." and "Aylık ölçme
+  raporu" (`gui/surveylog.py`), command words OLCUMKAYIT, OLCUMRAPOR.
+  `survey_command` now dispatches project subcommands through a dict.
+- 2026-12-08 (latest): bench crest/toe lines and as-built bench geometry,
+  catalogue OC15 (`minecore.survey.benches`). Surface gridded at a user
+  cell; cells steeper than the user's face limit are face (small patches
+  dropped); the face outline is traced (contour of the indicator at 0.5)
+  and each vertex classed crest/toe by the ground beside it. Profiles down
+  the steepest descent every N m along crests, sampled on the TIN: face
+  height, face angle, berm width; checked against user design values and
+  tolerances (all five required together). CLI `survey benches`; GUI Açık
+  Ocak > "Basamak tepe/topuk çizgileri..." (`gui/benchcheck.py`), command
+  word BASAMAKKONTROL. Tests `tests/python/survey/test_benches.py`
+  (staircase 70 deg / 10 m / 8 m berm recovered, design pass/fail).
 - 2026-12-08 (latest): underground scan conformance, catalogue OC16
   (`minecore.survey.excavation`). Drives: floor centreline string + design
   profile (arched: width, wall, rise; or a custom u,v file); vertical
