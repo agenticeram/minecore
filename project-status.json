@@ -294,6 +294,10 @@
     {
       "id": "OC04-OC05",
       "state": "SUBMITTED via PR: coded field data, automatic drawing, stake-out, 2026-12-08"
+    },
+    {
+      "id": "OC15",
+      "state": "SUBMITTED via PR: bench crest/toe lines and design check (discontinuities not done), 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

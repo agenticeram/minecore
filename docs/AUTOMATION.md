@@ -79,6 +79,14 @@ minecore-cli survey stake-check proje.mcproj aplike.csv tasarim --surface tasari
     --plan-tol 0.05 --z-tol 0.05 --csv kontrol.csv
 ```
 
+## Bench crest and toe lines
+
+```
+minecore-cli surface crest-toe proje.mcproj TARAMA --face-angle 45 --min-length 5 ^
+    --simplify 0.1 --save kenarlar --dxf kenar.dxf ^
+    --design tasarim --crest-layers TEPE --toe-layers TOPUK --tolerance 0.5 --csv kontrol.csv
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,
