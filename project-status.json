@@ -302,6 +302,10 @@
     {
       "id": "OC15",
       "state": "SUBMITTED via PR: bench crest/toe lines and design check (discontinuities not done), 2026-12-08"
+    },
+    {
+      "id": "OC12",
+      "state": "SUBMITTED via PR: check point accuracy (RMSE, NSSDA 95%, blunders) for drone/lidar/DSM, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

@@ -31,6 +31,17 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
   words GALERITARAMA, PANOTARAMA. Tests `tests/python/survey/
   test_excavation.py` (arch area vs circular segment, box drive, circular
   ring pi(R^2-r^2), stope box 5 % dilution / 3 % loss / ELOS 0.5 m on HW).
+- 2026-12-08 (accuracy): check point accuracy, catalogue OC12
+  (`minecore.survey.accuracy`). Surveyed check points against the same
+  points measured on a drone/lidar product (by name: dY, dX, dZ) or against
+  a DSM surface (dZ only, points off the surface listed). Mean, std (n-1),
+  RMSE per axis, RMSE_r, RMSE_3D, NSSDA 95 % (1.7308 RMSE_r, or 2.4477 mean
+  RMSE when x/y differ with ratio >= 0.6; 1.96 RMSE_z), 3 x RMSE blunders,
+  user RMSE limits pass/fail. CLI `survey accuracy`; GUI Açık Ocak >
+  "Ölçme: kontrol noktası doğruluğu..." (`gui/accuracy.py`), command word
+  DOGRULUK. Tests `tests/python/survey/test_accuracy.py` (hand-computed
+  RMSE/NSSDA, unequal-axis rule, blunder among 20 points, tilted plane DSM)
+  and `gui/test_accuracy_dialog.py`.
 - 2026-12-08 (bench lines): bench crest and toe extraction, catalogue OC15
   part (`minecore.benchlines`). Triangles at or above the user's face angle
   are face, the rest bench; edges between a face and a bench triangle are
