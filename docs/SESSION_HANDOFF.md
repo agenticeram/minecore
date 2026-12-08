@@ -14,6 +14,16 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): geotechnics start, catalogue JT01-JT05
+  (`minecore.geotech.discontinuities`, CLI `geotech stereonet|sets|
+  kinematic`, GUI Açık Ocak > "Süreksizlikler..." (`gui/geotech.py`),
+  command word STEREONET). Input dip/dipdir, RHR strike/dip, oriented-core
+  alpha/beta (top-of-core reference, clockwise looking down hole; checked:
+  angle to the core axis equals alpha for random cases). Lower-hemisphere
+  equal-area/equal-angle nets, 1 % counting-circle density, axial
+  spherical k-means sets with Fisher K and 95 % cone, Terzaghi weights
+  with a user cap, Markland planar/wedge/flexural-toppling tests with user
+  friction and lateral limit.
 - 2026-12-08 (latest): blast prediction, catalogue DP06-DP09
   (`minecore.blastperf`, CLI `blast-predict frag|vibration|vibration-fit|
   airblast|flyrock`, GUI Açık Ocak > "Patlatma tahmini..."

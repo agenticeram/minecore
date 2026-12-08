@@ -698,3 +698,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Flyrock is the empirical Richards and Moore model; the site constant k
   must come from site observation.
 - Not linked to the drill-and-blast design dialog yet: values are typed.
+
+## Discontinuities and kinematics (catalogue JT01-JT05)
+
+- Kinematics are the Markland tests with lateral limits (counts and %),
+  not factors of safety; no Hocking refinement for wedges sliding on one
+  plane, no direct toppling. Limit-equilibrium analyses (JT19-JT21) are
+  separate catalogue items.
+- Sets come from k-means with a user set count; no automatic choice of
+  the number of sets, no Bingham statistics.
+- Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.

@@ -22,7 +22,8 @@ stope dilution and ELOS (OC16), and bench crest/toe lines with as-built
 bench geometry checks (OC15), and the survey logbook with control checks
 and a monthly survey report PDF (OC20), and blast prediction:
 Kuz-Ram/Swebrec fragmentation, vibration site law, airblast, flyrock
-(DP06-DP09); see
+(DP06-DP09), and geotechnics: discontinuities, stereonets, joint sets,
+Terzaghi weighting and kinematic analysis (JT01-JT05); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

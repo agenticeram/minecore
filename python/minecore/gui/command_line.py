@@ -242,6 +242,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("OLCUMKAYIT", "Ölçme kayıt defteri ve kontrol noktası kontrolü", "survey_log"),
     ("OLCUMRAPOR", "Aylık ölçme raporu (PDF): kayıtlar, kontroller, stoklar", "survey_report"),
     ("PATLATMATAHMIN", "Parçalanma, yer titreşimi, hava şoku, taş fırlaması", "blast_predict"),
+    ("STEREONET", "Süreksizlikler: stereonet, eklem takımları, kinematik analiz", "geotech"),
     ("RUHSAT", "Ruhsat sınırı, alanı ve sınır kontrolü (emniyet mesafesi)", "licence"),
     ("CBS", "CBS katmanları al / ver: SHP, GPKG, KML, GeoJSON", "gis_layers"),
     ("PANO", "Pano zarfı ve pano seçimi", "stopes"),

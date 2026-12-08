@@ -150,3 +150,12 @@ minecore-cli blast-predict airblast --k 185 --alpha 1.2 --charge 100 --distance 
 minecore-cli blast-predict flyrock --k 13.5 --diameter 115 --density 0.85 --burden 3.5 ^
     --stemming 3 --angle 90 --safety 2
 ```
+
+## Discontinuities: stereonet, sets, kinematics
+
+```
+minecore-cli geotech stereonet eklemler.csv --png stereonet.png --count 3 --slope 60/090 --friction 30
+minecore-cli geotech sets eklemler.csv --count 3 --csv takimlar.csv --terzaghi 90/0 --max-weight 10
+minecore-cli geotech kinematic eklemler.csv --slope-dip 60 --slope-dipdir 90 --friction 30 --lateral 20
+minecore-cli geotech sets karot.csv --format alpha-beta --count 2
+```

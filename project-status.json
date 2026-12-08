@@ -310,6 +310,10 @@
     {
       "id": "DP06-DP09",
       "state": "SUBMITTED: Kuz-Ram/Swebrec, vibration site law, airblast, flyrock, 2026-12-08"
+    },
+    {
+      "id": "JT01-JT05",
+      "state": "SUBMITTED: discontinuity input/conversion, stereonet, sets, Terzaghi, Markland kinematics, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"
