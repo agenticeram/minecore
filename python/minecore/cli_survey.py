@@ -24,6 +24,7 @@ from minecore import strings, surfaces
 from minecore.blockmodel import BlockModel
 from minecore.io.dxf import Polyline, Text, write_dxf
 from minecore.project import Project
+from minecore.survey import excavation as ex
 from minecore.survey import fieldcodes as fc
 from minecore.survey import month_end as me
 from minecore.survey import network as nw
@@ -81,6 +82,31 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - one argument per line
     sc.add_argument("--plan-tol", type=float, required=True, help="plan tolerance, m")
     sc.add_argument("--z-tol", type=float, required=True, help="height tolerance, m")
     sc.add_argument("--csv", help="write the check table")
+    dr = cmds.add_parser("drive-scan", help="drive scan against the design profile")
+    dr.add_argument("project")
+    dr.add_argument("cloud", help="point cloud in the project, or a LAS/LAZ/XYZ file")
+    dr.add_argument("centreline", help="string set; its first string is the floor centreline")
+    dr.add_argument("--width", type=float, help="design width, m")
+    dr.add_argument("--wall", type=float, help="design wall height, m")
+    dr.add_argument("--rise", type=float, default=0.0, help="arch rise, m (0 = flat back)")
+    dr.add_argument("--profile", help="custom profile file: u,v rows (instead of width/wall)")
+    dr.add_argument("--interval", type=float, required=True, help="section spacing, m")
+    dr.add_argument("--slice", type=float, required=True, help="scan slice width, m")
+    dr.add_argument("--search", type=float, required=True, help="max distance from design, m")
+    dr.add_argument("--bin", type=float, default=2.0, help="angle bin, degrees")
+    dr.add_argument("--floor", action="store_true", help="include the floor")
+    dr.add_argument("--csv", help="write the section table")
+    dr.add_argument("--save", help="store scanned profiles as this string set")
+    dr.add_argument("--dxf", help="scanned profiles to DXF")
+    sp_ = cmds.add_parser("stope-scan", help="stope reconciliation: design solid vs scan solid")
+    sp_.add_argument("project")
+    sp_.add_argument("design", help="design stope solid")
+    sp_.add_argument("scan", help="scanned void (CMS) solid")
+    sp_.add_argument("--hw-dip-dir", type=float, required=True, help="hangingwall dip direction")
+    sp_.add_argument("--cell", type=float, default=0.25, help="sampling cell for ELOS by wall, m")
+    sp_.add_argument("--density", type=float, help="t/m3 for tonnes")
+    sp_.add_argument("--tolerance", type=float, default=0.001, help="boolean tolerance, m")
+    sp_.add_argument("--csv", help="write the wall table")
     st = cmds.add_parser("stockpile", help="pile volume and tonnes inside a toe outline")
     st.add_argument("project")
     st.add_argument("pile", help="surveyed pile surface")
@@ -422,6 +448,60 @@ def _stake_check(project: Project, args: argparse.Namespace, out: TextIO) -> Non
         Path(args.csv).write_text("\n".join(lines[1:]) + "\n", encoding="utf-8")
 
 
+def _drive_scan(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    from minecore import pointcloud  # noqa: PLC0415 - optional laspy import
+
+    path = Path(args.cloud)
+    if path.suffix and path.exists():
+        cloud, _ = pointcloud.read_cloud(path)
+    else:
+        cloud = pointcloud.load_cloud(project, args.cloud)
+    line = strings.load_strings(project, args.centreline)[0].points
+    if args.profile:
+        profile = ex.read_profile(args.profile)
+    elif args.width and args.wall:
+        profile = ex.arched_profile(args.width, args.wall, args.rise)
+    else:
+        raise ex.ExcavationError("give --width and --wall, or --profile")
+    r = ex.drive_conformance(
+        cloud.xyz,
+        line,
+        profile,
+        interval=args.interval,
+        slice_width=args.slice,
+        search=args.search,
+        bin_deg=args.bin,
+        include_floor=args.floor,
+    )
+    lines = ex.drive_lines(r)
+    out.writelines(line + "\n" for line in lines)
+    if args.csv:
+        ex.write_lines_csv(lines, args.csv, 5)
+    profiles = ex.drive_strings(r)
+    if args.save and profiles:
+        strings.save_strings(project, args.save, profiles)
+        out.write(f"string set {args.save!r}: {len(profiles)} scanned profiles saved\n")
+    if args.dxf:
+        write_dxf(Path(args.dxf), polylines=[Polyline(s.layer, s.points) for s in profiles])
+
+
+def _stope_scan(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    from minecore import solids  # noqa: PLC0415
+
+    r = ex.reconcile_stope(
+        solids.load_solid(project, args.design),
+        solids.load_solid(project, args.scan),
+        hw_dip_direction=args.hw_dip_dir,
+        cell=args.cell,
+        tolerance=args.tolerance,
+    )
+    lines = ex.stope_lines(r, args.density)
+    out.writelines(line + "\n" for line in lines)
+    if args.csv:
+        k = next(i for i, line in enumerate(lines) if line.startswith("wall,"))
+        ex.write_lines_csv(lines, args.csv, k)
+
+
 def survey_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.sv_command == "traverse":
         _traverse(args, out)
@@ -430,7 +510,11 @@ def survey_command(args: argparse.Namespace, out: TextIO) -> int:
         _adjust(args, out)
         return 0
     with Project.open(args.project) as project:
-        if args.sv_command == "field":
+        if args.sv_command == "drive-scan":
+            _drive_scan(project, args, out)
+        elif args.sv_command == "stope-scan":
+            _stope_scan(project, args, out)
+        elif args.sv_command == "field":
             _field(project, args, out)
         elif args.sv_command == "stakeout":
             _stakeout(project, args, out)

@@ -235,6 +235,8 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ),
     ("SAHAVERI", "Kodlu saha ölçüsü al (CSV, GSI), otomatik çizim ve yüzey", "field_survey"),
     ("APLIKASYON", "Aplikasyon noktaları ve tasarıma göre aplikasyon kontrolü", "stakeout"),
+    ("GALERITARAMA", "Galeri taraması: profil, aşırı / eksik kazı, hacim", "drive_scan"),
+    ("PANOTARAMA", "Pano taraması: aşırı kazı, dilüsyon, cevher kaybı, ELOS", "stope_scan"),
     ("RUHSAT", "Ruhsat sınırı, alanı ve sınır kontrolü (emniyet mesafesi)", "licence"),
     ("CBS", "CBS katmanları al / ver: SHP, GPKG, KML, GeoJSON", "gis_layers"),
     ("PANO", "Pano zarfı ve pano seçimi", "stopes"),

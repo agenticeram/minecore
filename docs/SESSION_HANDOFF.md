@@ -14,6 +14,23 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (latest): underground scan conformance, catalogue OC16
+  (`minecore.survey.excavation`). Drives: floor centreline string + design
+  profile (arched: width, wall, rise; or a custom u,v file); vertical
+  sections every N m, scan points within a slice projected, radius per
+  angle bin around the profile centroid (median of points within the user
+  search distance), exact ray-cast design radius; over/underbreak and
+  actual area per section, max radial over/underbreak, coverage; floor left
+  out unless asked (taken as designed); volumes by average end area.
+  Non-star-shaped profiles are refused. Stopes: design vs CMS solid by
+  exact booleans: overbreak, underbreak, unplanned dilution %, ore loss %,
+  ELOS (Clark and Pakalnis) total and by wall (hangingwall/footwall from
+  the user's dip direction, back, floor, ends; overbreak sampled on a grid
+  and given to the nearest design face). CLI `survey drive-scan|stope-scan`;
+  GUI Açık Ocak > "Yeraltı tarama..." (`gui/scanconform.py`), command
+  words GALERITARAMA, PANOTARAMA. Tests `tests/python/survey/
+  test_excavation.py` (arch area vs circular segment, box drive, circular
+  ring pi(R^2-r^2), stope box 5 % dilution / 3 % loss / ELOS 0.5 m on HW).
 - 2026-12-08 (latest): field survey data and stake-out, catalogue OC04 +
   OC05 (`minecore.survey.fieldcodes`). Reads delimited point files (user
   column order) and Leica GSI-8/16 (words 11, 71, 81-83; metric units only).
