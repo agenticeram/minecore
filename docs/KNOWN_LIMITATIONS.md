@@ -595,8 +595,8 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   the surface normal; walls and overhangs (underground scans) need normal
   distances (OC16). Volumes from the deviation grid use the mean dz of the
   points in each cell times the full cell area.
-- Bench crest/toe and discontinuity extraction (OC15), drone ground control
-  accuracy (OC12) and orthophotos (OC13) are not done. The 3D view draws at
+- Discontinuity extraction (OC15 rest), drone ground control accuracy (OC12)
+  and orthophotos (OC13) are not done; bench crest/toe lines are (below). The 3D view draws at
   most one million points and cannot pick a single point.
 - Catalogue validation numbers for OC11/OC14 (owner's file
   `09_olcme_cbs.txt`) could not be read this session; tests use synthetic
@@ -656,3 +656,17 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   user input); the total overbreak is exact. No CMS raw formats are read:
   the scan void must be a closed solid (OBJ/STL/DXF 3DFACE).
 - No tonnes/grade dilution from the block model yet; tonnes use one density.
+
+## Bench crest and toe lines (catalogue OC15 part)
+- One face angle for the whole surface: a triangle is face or bench by its
+  own slope only. Noisy scans give short pieces and ragged lines; clean the
+  cloud first (outliers, thinning) and use the minimum length. Rounded crests
+  put the line where the slope first reaches the face angle.
+- Lines follow surface triangle edges (zig-zag on a coarse TIN); the
+  Douglas-Peucker tolerance thins them but does not smooth them.
+- The design check gives unsigned plan distances (no sign for "behind" or
+  "in front of" the design line), and each extracted line is compared with
+  the nearest design line of its kind, not with a matched bench.
+- Discontinuity (joint set) extraction from scans is not done.
+- Catalogue validation numbers (`09_olcme_cbs.txt`) were not available;
+  tests use a straight benched wall and a conical pit with exact lines.

@@ -467,6 +467,7 @@ class MainWindow(QMainWindow):
         )
         action(pit, "Ölçme: kodlu saha verisi al, otomatik çizim ve yüzey...", self.field_survey)
         action(pit, "Ölçme: aplikasyon noktaları ve aplikasyon kontrolü...", self.stakeout)
+        action(pit, "Ölçme: basamak üst/alt kenarı çıkar, tasarım kontrolü...", self.bench_lines)
         action(pit, "Yeraltı tarama: galeri profili, aşırı/eksik kazı...", self.drive_scan)
         action(pit, "Yeraltı tarama: pano dilüsyonu, ELOS...", self.stope_scan)
         pit.addSeparator()
@@ -1582,6 +1583,14 @@ class MainWindow(QMainWindow):
 
     def stakeout(self) -> None:
         self._field_survey("stakeout")
+
+    def bench_lines(self) -> None:
+        from minecore.gui.benchlines import BenchLinesDialog  # noqa: PLC0415
+
+        dialog = BenchLinesDialog(self._need_project(), self)
+        dialog.exec()
+        if dialog.changed:
+            self.refresh()
 
     def _scan_conform(self, tab: str) -> None:
         from minecore.gui.scanconform import ScanConformDialog  # noqa: PLC0415

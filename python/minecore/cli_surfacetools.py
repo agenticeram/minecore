@@ -14,6 +14,9 @@
     minecore surface decimate P.mcproj TOPO --tolerance 0.05 --save topo_seyrek
     minecore surface from-grid P.mcproj lidar.asc --save LIDAR --tolerance 0.1
     minecore surface to-grid P.mcproj TOPO --cell 2 --asc topo.asc
+    minecore surface crest-toe P.mcproj TARAMA --face-angle 45 --min-length 5 \
+        --simplify 0.1 --save kenarlar --dxf kenar.dxf \
+        --design tasarim --crest-layers TEPE --toe-layers TOPUK --tolerance 0.5 --csv k.csv
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from typing import Any, TextIO
 
 import numpy as np
 
+from minecore import benchlines as bl
 from minecore import strings, surfaces
 from minecore import surfaceedit as se
 from minecore import surfacetools as st
@@ -44,6 +48,7 @@ ACTIONS = (
     "decimate",
     "from-grid",
     "to-grid",
+    "crest-toe",
 )
 
 
@@ -131,6 +136,66 @@ def add_parsers(sf_cmds: Any) -> None:  # noqa: PLR0915 - one parser per action
     tg.add_argument("surface")
     tg.add_argument("--cell", type=float, required=True, help="cell size, m")
     tg.add_argument("--asc", required=True, help="output .asc file")
+    _add_crest_toe(sf_cmds)
+
+
+def _add_crest_toe(sf_cmds: Any) -> None:
+    ct = sf_cmds.add_parser("crest-toe", help="bench crest and toe lines, check against design")
+    ct.add_argument("project")
+    ct.add_argument("surface", help="surveyed or scanned pit surface")
+    ct.add_argument("--face-angle", type=float, required=True, help="face if this steep, deg")
+    ct.add_argument("--min-length", type=float, required=True, help="drop shorter lines, m")
+    ct.add_argument("--simplify", type=float, default=0.0, help="Douglas-Peucker tolerance, m")
+    ct.add_argument("--save", help="store the lines as a string set")
+    ct.add_argument("--dxf", help="write the lines to an ASCII DXF")
+    ct.add_argument("--design", help="design string set to check against")
+    ct.add_argument("--crest-layers", nargs="*", default=[], help="design layers that are crests")
+    ct.add_argument("--toe-layers", nargs="*", default=[], help="design layers that are toes")
+    ct.add_argument("--tolerance", type=float, help="plan tolerance for the check, m")
+    ct.add_argument("--spacing", type=float, default=1.0, help="check sample spacing, m")
+    ct.add_argument("--csv", help="write the design check table")
+
+
+def _crest_toe(project: Project, args: argparse.Namespace, out: TextIO) -> None:
+    s = surfaces.load_surface(project, args.surface)
+    ex = bl.extract(s, args.face_angle, args.min_length, args.simplify)
+    for line in bl.report_lines(ex):
+        out.write(line + "\n")
+    if args.save and ex.lines:
+        strings.save_strings(project, args.save, [ln.as_string() for ln in ex.lines])
+        out.write(f"string set {args.save}: {len(ex.lines)} lines\n")
+    if args.dxf:
+        polys = [Polyline(bl.LAYERS[ln.kind], ln.points, ln.closed) for ln in ex.lines]
+        n = write_dxf(Path(args.dxf), polys)
+        out.write(f"{args.dxf}: {n} entities\n")
+    if not args.design:
+        return
+    if args.tolerance is None:
+        raise SystemExit("--tolerance is required with --design")
+    kind_of = dict.fromkeys(args.crest_layers, bl.CREST)
+    kind_of.update(dict.fromkeys(args.toe_layers, bl.TOE))
+    if not kind_of:
+        raise SystemExit("name the design crest and/or toe layers (--crest-layers, --toe-layers)")
+    design = strings.load_strings(project, args.design)
+    rows = bl.check_against_design(ex, design, kind_of, args.tolerance, args.spacing)
+    for line in bl.check_report(rows, args.tolerance):
+        out.write(line + "\n")
+    if args.csv:
+        with Path(args.csv).open("w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["kind", "no", "length_m", "samples", "mean_m", "max_m", "within_share"])
+            for r in rows:
+                w.writerow(
+                    [
+                        r.kind,
+                        r.index,
+                        f"{r.length:.3f}",
+                        r.samples,
+                        f"{r.mean:.4f}",
+                        f"{r.max:.4f}",
+                        f"{r.within:.4f}",
+                    ]
+                )
 
 
 def contour_strings(cs: list[st.Contour]) -> list[strings.String]:
@@ -358,6 +423,7 @@ def run(project: Project, args: argparse.Namespace, out: TextIO) -> bool:
         "decimate": _decimate,
         "from-grid": _from_grid,
         "to-grid": _to_grid,
+        "crest-toe": _crest_toe,
     }
     handler = handlers.get(args.sf_command)
     if handler is None:
