@@ -459,6 +459,7 @@ class MainWindow(QMainWindow):
         action(pit, "Süreksizlikler: stereonet, eklem takımları, kinematik analiz...", self.geotech)
         action(pit, "Kaya kütlesi: RMR, Q, GSI, SMR, Hoek-Brown...", self.rock_mass)
         action(pit, "Basamak, berm ve genel şev açısı; Q tahkimat...", self.slope_geometry)
+        action(pit, "Şev duraylılığı: blok devrilmesi (Goodman-Bray)...", self.toppling)
         action(pit, "Şev duraylılığı: düzlemsel kayma (FS, su, deprem, bulon)...", self.planar)
         action(pit, "Şev izleme: prizma/GNSS hız, ters hız, TARP...", self.slope_monitor)
         action(pit, "İnklinometre: yer değiştirme profilleri, kayma zonları...", self.inclinometer)
@@ -1685,6 +1686,13 @@ class MainWindow(QMainWindow):
         from minecore.gui.planar import PlanarDialog  # noqa: PLC0415
 
         PlanarDialog(self).exec()
+
+    def toppling(self) -> None:
+        from minecore.gui.rockmass import RockMassDialog  # noqa: PLC0415
+
+        d = RockMassDialog(self)
+        d.tabs.setCurrentIndex(6)
+        d.exec()
 
     def slope_geometry(self) -> None:
         from minecore.gui.rockmass import RockMassDialog  # noqa: PLC0415

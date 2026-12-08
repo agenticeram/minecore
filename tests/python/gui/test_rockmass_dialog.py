@@ -58,3 +58,13 @@ def test_q_support_and_slope_geometry(qapp: QApplication) -> None:
     d.sg_solve.setCurrentIndex(1)
     d.slope_geometry()
     assert "inter-ramp angle 50.00 deg" in d.out.toPlainText()
+
+
+def test_toppling_tab(qapp: QApplication) -> None:
+    parent = QWidget()
+    d = RockMassDialog(parent)
+    for box, v in ((d.tp_h, 40), (d.tp_face, 70), (d.tp_upper, 5), (d.tp_base, 15),
+                   (d.tp_dx, 4), (d.tp_gamma, 26), (d.tp_phid, 30), (d.tp_phib, 35)):  # fmt: skip
+        box.setValue(v)
+    d.toppling()
+    assert "toe force" in d.out.toPlainText()

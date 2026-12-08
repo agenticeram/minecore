@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from minecore.geotech import discontinuities as dc
-from minecore.geotech import planar, qsupport, slopegeom
+from minecore.geotech import planar, qsupport, slopegeom, toppling
 from minecore.geotech import rockmass as rm
 
 
@@ -88,6 +88,16 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - flat argparse declara
     pl.add_argument("--bolt", type=float, default=0.0, help="bolt force, kN per metre run")
     pl.add_argument("--bolt-plunge", type=float, default=0.0, help="below horizontal, degrees")
     pl.add_argument("--target-fs", type=float, help="report the bolt force for this FS")
+    tp = cmds.add_parser("toppling", help="Goodman-Bray block toppling, toe force and FS")
+    tp.add_argument("--height", type=float, required=True, help="slope height, m")
+    tp.add_argument("--face", type=float, required=True, help="face angle, degrees")
+    tp.add_argument("--upper", type=float, default=0.0, help="upper slope angle, degrees")
+    tp.add_argument("--base", type=float, required=True, help="block base dip, degrees")
+    tp.add_argument("--dx", type=float, required=True, help="block width, m")
+    tp.add_argument("--blocks", type=int, help="number of blocks (needed if base >= upper)")
+    tp.add_argument("--unit-weight", type=float, required=True, help="kN/m3")
+    tp.add_argument("--side-friction", type=float, required=True, help="degrees")
+    tp.add_argument("--base-friction", type=float, required=True, help="degrees")
     sg = cmds.add_parser("slope-geometry", help="bench/berm inter-ramp and overall angles")
     sg.add_argument("--bench-height", type=float, required=True, help="m")
     sg.add_argument("--face", type=float, help="bench face angle, degrees")
@@ -247,6 +257,14 @@ def _q_support(args: argparse.Namespace, out: TextIO) -> None:
 def geotech_command(args: argparse.Namespace, out: TextIO) -> int:
     if args.gt_command == "slope-geometry":
         _slope_geometry(args, out)
+        return 0
+    if args.gt_command == "toppling":
+        r = toppling.analyse(height=args.height, face=args.face, upper=args.upper,
+                             base=args.base, dx=args.dx, unit_weight=args.unit_weight,
+                             side_friction=args.side_friction,
+                             base_friction=args.base_friction, count=args.blocks)  # fmt: skip
+        for line in toppling.report_lines(r):
+            out.write(line + "\n")
         return 0
     if args.gt_command == "q-support":
         _q_support(args, out)

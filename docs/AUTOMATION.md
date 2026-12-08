@@ -169,6 +169,7 @@ minecore-cli geotech sets karot.csv --format alpha-beta --count 2
 minecore-cli geotech rmr --ucs 80 --rqd 70 --spacing 0.4 --persistence 2 --aperture 0.5 --roughness rough --infilling none --weathering slightly --groundwater damp
 minecore-cli inclinometer inklino.csv --interval 0.5 --constant 25000 --a0-azimuth 120 --shear 2 --csv profil.csv --png profil.png
 minecore-cli slope-monitor prizmalar.csv --window 24 --levels "Yesil:0,Sari:5,Kirmizi:20" --inverse-velocity --onset 2026-11-20 --csv hiz.csv --png hiz.png
+minecore-cli geotech toppling --height 40 --face 70 --upper 5 --base 15 --dx 4 --unit-weight 26 --side-friction 30 --base-friction 35
 minecore-cli geotech slope-geometry --bench-height 15 --face 70 --berm 8 --benches 6 --ramps 30 --csv profil.csv
 minecore-cli geotech q-support --q 4 --esr 1.6 --span 10 --jr 1.5 --wall-height 6
 minecore-cli geotech planar --height 30 --face 60 --plane 35 --crack-depth critical --unit-weight 26 --cohesion 10 --friction 30 --water-fill 50 --seismic 0.1 --target-fs 1.3 --bolt-plunge 20

@@ -708,6 +708,14 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Block toppling (catalogue JT21)
+- Simplified Goodman-Bray geometry: rectangular blocks on one planar base
+  (the original stepped base and its a1/a2/b constants are not used),
+  block height at the centreline, side contact at the top of the lower
+  neighbour. No flexural toppling, no water or anchor forces per block,
+  no rounded-edge correction. Results differ from the textbook worked
+  example by the geometry simplification.
+
 ## Inclinometer (catalogue JT46)
 - Traversing probe only, bottom of casing assumed fixed (no top-fixed
   reduction from a surveyed collar); no bias-shift or rotation
