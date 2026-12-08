@@ -242,6 +242,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("BASAMAKKONTROL", "Ölçülen basamak geometrisi: şev açısı, yükseklik, berm", "bench_check"),
     ("OLCUMKAYIT", "Ölçme kayıt defteri ve kontrol noktası kontrolü", "survey_log"),
     ("OLCUMRAPOR", "Aylık ölçme raporu (PDF): kayıtlar, kontroller, stoklar", "survey_report"),
+    ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
     ("DUZLEMSELKAYMA", "Şev duraylılığı: düzlemsel kayma güvenlik katsayısı", "planar"),
     ("SEVGEOMETRI", "Basamak, berm, rampalar arası ve genel şev açısı", "slope_geometry"),

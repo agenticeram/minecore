@@ -14,7 +14,14 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): slope geometry and Q support, catalogue JT23/JT39
+- 2026-12-08 (latest): inclinometer, catalogue JT46
+  (`minecore.geotech.inclinometer`: CSV date,depth,a0,a180,b0,b180; dev =
+  L (R0 - R180) / 2K, cumulative from the fixed bottom, minus baseline;
+  resultant and azimuth from the A0 groove azimuth; checksum spread; shear
+  zones over a user threshold; CSV and PNG profiles). CLI `inclinometer`,
+  GUI Açık Ocak > "İnklinometre..." (`gui/inclinometer.py`), command word
+  INKLINOMETRE. Test: synthetic 6/8 mm shear at 10 m recovered exactly.
+- 2026-12-08: slope geometry and Q support, catalogue JT23/JT39
   (`minecore.geotech.slopegeom`: inter-ramp and overall angle with ramps,
   berm or face angle for a target IRA, toe/crest profile CSV, modified
   Ritchie berm as reference; `minecore.geotech.qsupport`: De, maximum

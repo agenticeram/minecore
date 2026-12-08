@@ -708,6 +708,12 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Sets come from k-means with a user set count; no automatic choice of
   the number of sets, no Bingham statistics.
 - Alpha/beta uses a top-of-core reference; bottom-of-core users add 180.
+## Inclinometer (catalogue JT46)
+- Traversing probe only, bottom of casing assumed fixed (no top-fixed
+  reduction from a surveyed collar); no bias-shift or rotation
+  corrections, no spiral survey; vendor files must be converted to the
+  CSV first (no proprietary format readers).
+
 ## Slope geometry and Q support (catalogue JT23/JT39)
 - Slope geometry is a single section of identical benches; varying bench
   heights, stacked sectors and backbreak/achievable face angle are not
