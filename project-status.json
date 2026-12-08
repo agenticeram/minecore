@@ -330,6 +330,10 @@
     {
       "id": "JT42-JT44",
       "state": "SUBMITTED: prism/GNSS displacement and velocity, inverse velocity failure time, user TARP levels, 2026-12-08"
+    },
+    {
+      "id": "JT23-JT39",
+      "state": "SUBMITTED: bench/berm inter-ramp and overall angles with ramps and inverse solve; Q-system span, bolt length, support pressure, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

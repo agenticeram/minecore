@@ -14,7 +14,15 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): slope monitoring, catalogue JT42-JT44
+- 2026-12-08 (latest): slope geometry and Q support, catalogue JT23/JT39
+  (`minecore.geotech.slopegeom`: inter-ramp and overall angle with ramps,
+  berm or face angle for a target IRA, toe/crest profile CSV, modified
+  Ritchie berm as reference; `minecore.geotech.qsupport`: De, maximum
+  unsupported span, bolt lengths, roof/wall support pressure, ESR a user
+  input). CLI `geotech slope-geometry|q-support`, GUI tabs in the rock mass
+  dialog, menu "Basamak, berm ve genel şev açısı; Q tahkimat...", command
+  words SEVGEOMETRI and QTAHKIMAT.
+- 2026-12-08: slope monitoring, catalogue JT42-JT44
   (`minecore.geotech.monitoring`: CSV point,time,east,north,elevation;
   displacement since first or baseline reading, velocity over a user
   window, Fukuzono inverse velocity fit from a user onset with failure
