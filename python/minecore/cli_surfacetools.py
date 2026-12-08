@@ -14,8 +14,8 @@
     minecore surface decimate P.mcproj TOPO --tolerance 0.05 --save topo_seyrek
     minecore surface from-grid P.mcproj lidar.asc --save LIDAR --tolerance 0.1
     minecore surface to-grid P.mcproj TOPO --cell 2 --asc topo.asc
-    minecore surface crest-toe P.mcproj TARAMA --face-angle 45 --min-length 5 \
-        --simplify 0.1 --save kenarlar --dxf kenar.dxf \
+    minecore surface crest-toe P.mcproj TARAMA --face-angle 45 --min-length 5 \\
+        --simplify 0.1 --save kenarlar --dxf kenar.dxf \\
         --design tasarim --crest-layers TEPE --toe-layers TOPUK --tolerance 0.5 --csv k.csv
 """
 
