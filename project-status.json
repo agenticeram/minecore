@@ -326,6 +326,10 @@
     {
       "id": "JT19",
       "state": "SUBMITTED: plane failure limit equilibrium (tension crack, water, seismic, bolts, bolt for target FS), 2026-12-08"
+    },
+    {
+      "id": "JT42-JT44",
+      "state": "SUBMITTED: prism/GNSS displacement and velocity, inverse velocity failure time, user TARP levels, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

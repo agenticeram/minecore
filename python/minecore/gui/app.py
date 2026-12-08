@@ -459,6 +459,7 @@ class MainWindow(QMainWindow):
         action(pit, "Süreksizlikler: stereonet, eklem takımları, kinematik analiz...", self.geotech)
         action(pit, "Kaya kütlesi: RMR, Q, GSI, SMR, Hoek-Brown...", self.rock_mass)
         action(pit, "Şev duraylılığı: düzlemsel kayma (FS, su, deprem, bulon)...", self.planar)
+        action(pit, "Şev izleme: prizma/GNSS hız, ters hız, TARP...", self.slope_monitor)
         action(
             pit,
             "Patlatma tahmini: parçalanma, titreşim, hava şoku, taş fırlaması...",
@@ -1667,6 +1668,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.geotech import GeotechDialog  # noqa: PLC0415
 
         GeotechDialog(self).exec()
+
+    def slope_monitor(self) -> None:
+        from minecore.gui.slopemonitor import SlopeMonitorDialog  # noqa: PLC0415
+
+        SlopeMonitorDialog(self).exec()
 
     def planar(self) -> None:
         from minecore.gui.planar import PlanarDialog  # noqa: PLC0415

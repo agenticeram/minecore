@@ -14,7 +14,15 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): plane failure, catalogue JT19
+- 2026-12-08 (latest): slope monitoring, catalogue JT42-JT44
+  (`minecore.geotech.monitoring`: CSV point,time,east,north,elevation;
+  displacement since first or baseline reading, velocity over a user
+  window, Fukuzono inverse velocity fit from a user onset with failure
+  time and R2, user TARP levels; CSV table and PNG charts). CLI
+  `slope-monitor`, GUI Açık Ocak > "Şev izleme..." (`gui/slopemonitor.py`),
+  command word SEVIZLEME. Test: synthetic constant velocity and a
+  Fukuzono series with known failure time.
+- 2026-12-08: plane failure, catalogue JT19
   (`minecore.geotech.planar`: Hoek-Bray block with tension crack in the
   upper surface, crack water U/V, horizontal seismic coefficient, bolt at a
   plunge, critical crack depth, bolt force for a target FS, FS vs water
