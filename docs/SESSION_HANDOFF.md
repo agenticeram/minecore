@@ -14,6 +14,29 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-08 (later): survey computations, catalogue OC02 + OC03 / E-OL-03
+  (`minecore.survey.network`). Y east, X north, bearings clockwise from
+  north; angles in gon (sigma cc) or degrees (sigma arc seconds). COGO:
+  bearing/distance, polar point, forward intersection, Tienstra resection
+  (triangle relabelled clockwise; checked on 2000 random cases). Traverse:
+  connecting or closed, clockwise angles back -> forward, angular misclosure
+  spread equally, coordinate misclosure by compass (Bowditch) or transit
+  rule; allowed misclosures are not built in. Network adjustment: 2D
+  Gauss-Markov with direction sets (orientation unknown per station),
+  distances (sigma mm + ppm), bearings; fixed control; approximations found
+  automatically (oriented polar, intersection, resection) or APPROX lines;
+  datum defect / singular normal matrix reported; sigma0 a posteriori,
+  two-sided chi-square global test, redundancy numbers, Baarda w-test with
+  a user significance level, 1-sigma and 95 % error ellipses. CLI `survey
+  traverse FILE` and `survey adjust FILE` (`--csv`, `--dxf` with ellipses);
+  GUI Açık Ocak > "Ölçme: poligon hesabı" and "Ölçme: en küçük kareler ağ
+  dengelemesi" (`gui/surveycalc.py`), command words POLIGON, DENGELE.
+  Tests `tests/python/survey/test_network.py` (exact traverse, 40 cc
+  misclosure, +5 cm legs vs compass rule by hand, perpendicular distances ->
+  circular 1 cm ellipse and 95 % factor, exact network recovered, 8 cm
+  blunder found by the w-test) and the dialog test. Not yet: 3D/levelling
+  networks, free networks (minimal constraints), slope-distance reduction
+  and scale factor inside the tool, raw total station formats (OC04).
 - 2026-12-08: GIS layers and licence boundaries, catalogue OC17 + OC18 /
   E-OL-08, E-CD-06 part. `minecore.io.gis` reads and writes ESRI Shapefile
   (.shp/.shx/.dbf/.prj/.cpg; PointZ, MultiPointZ, PolyLineZ, PolygonZ; also

@@ -60,6 +60,14 @@ minecore-cli licence check P.mcproj R1 --safety 20 --model BM --select pit --den
     --csv ruhsat_kontrol.csv --dxf disari.dxf
 ```
 
+## Traverse and network adjustment
+
+```
+minecore-cli survey traverse poligon.txt --unit gon --rule compass --csv p.csv
+minecore-cli survey adjust ag.txt --unit gon --dir-sigma 10 --dist-sigma 3 --ppm 2 ^
+    --alpha 0.05 --alpha-w 0.001 --csv sonuc.csv --dxf elips.dxf
+```
+
 ## Many commands quickly
 
 Each start of the program costs a second or two. For a series of commands,

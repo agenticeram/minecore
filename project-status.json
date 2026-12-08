@@ -286,6 +286,10 @@
     {
       "id": "OC17-OC18",
       "state": "INTEGRATED via PR (GIS layers, licence check), 2026-12-08"
+    },
+    {
+      "id": "OC02-OC03",
+      "state": "INTEGRATED via PR: traverse, COGO, least-squares network adjustment, 2026-12-08"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

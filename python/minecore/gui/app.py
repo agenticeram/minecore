@@ -461,6 +461,10 @@ class MainWindow(QMainWindow):
         action(pit, "Tenör kontrolü (patlatma deliklerinden kazı hatları)...", self.grade_control)
         action(pit, "Tasarım rezervi (basamak basamak) ve yüzeyler arası hacim...", self.reserves)
         action(pit, "Ölçme: stok hacmi ve ay sonu ilerleme...", self.survey)
+        action(pit, "Ölçme: poligon hesabı (kapanma, dağıtım)...", self.traverse_calc)
+        action(
+            pit, "Ölçme: en küçük kareler ağ dengelemesi, hata elipsleri...", self.network_adjust
+        )
         pit.addSeparator()
         action(pit, "Ruhsat sınırı: köşe koordinatları, alan, sınır kontrolü...", self.licence)
         action(pit, "CBS katmanları: SHP, GPKG, KML, GeoJSON al / ver...", self.gis_layers)
@@ -1549,6 +1553,17 @@ class MainWindow(QMainWindow):
 
     def surface_edit(self) -> None:
         self._surface_tools("edit")
+
+    def _survey_calc(self, tab: str) -> None:
+        from minecore.gui.surveycalc import SurveyCalcDialog  # noqa: PLC0415
+
+        SurveyCalcDialog(self, tab).exec()
+
+    def traverse_calc(self) -> None:
+        self._survey_calc("traverse")
+
+    def network_adjust(self) -> None:
+        self._survey_calc("adjust")
 
     def _gis_dialog(self, tab: str) -> None:
         from minecore.gui.gis import GisDialog  # noqa: PLC0415

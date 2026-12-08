@@ -5,6 +5,9 @@
     minecore survey stockpile-list P.mcproj [--name ROM-1]
     minecore survey month-end P.mcproj START END BM --density rho \\
         --grade au --class cevher:0.5 --class "düşük tenör:0.3" --below pasa
+    minecore survey traverse poligon.txt --unit gon --rule compass --csv p.csv
+    minecore survey adjust ag.txt --unit gon --dir-sigma 10 --dist-sigma 3 --ppm 2 \\
+        --alpha 0.05 --alpha-w 0.001 --csv sonuc.csv --dxf elips.dxf
 """
 
 from __future__ import annotations
@@ -15,16 +18,38 @@ import math
 from pathlib import Path
 from typing import Any, TextIO
 
+import numpy as np
+
 from minecore import strings, surfaces
 from minecore.blockmodel import BlockModel
+from minecore.io.dxf import Polyline, Text, write_dxf
 from minecore.project import Project
 from minecore.survey import month_end as me
+from minecore.survey import network as nw
 from minecore.survey import stockpiles as sp
 
 
-def add_parsers(commands: Any) -> None:
-    sv = commands.add_parser("survey", help="stockpile volumes and month-end progress")
+def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - one argument per line
+    sv = commands.add_parser(
+        "survey", help="stockpile volumes, month-end progress, traverses, network adjustment"
+    )
     cmds = sv.add_subparsers(dest="sv_command", metavar="ACTION", required=True)
+    tr = cmds.add_parser("traverse", help="connecting or closed traverse (poligon)")
+    tr.add_argument("file", help="BACK/START/END/FORE, ANGLE and DIST lines")
+    tr.add_argument("--unit", choices=["gon", "deg"], default="gon")
+    tr.add_argument("--rule", choices=["compass", "transit"], default="compass")
+    tr.add_argument("--csv", help="write name,Y,X")
+    ad = cmds.add_parser("adjust", help="least-squares 2D network adjustment")
+    ad.add_argument("file", help="KNOWN/APPROX/DIR/DIST/AZI lines")
+    ad.add_argument("--unit", choices=["gon", "deg"], default="gon")
+    ad.add_argument("--dir-sigma", type=float, default=10.0, help="cc (gon) or arc seconds")
+    ad.add_argument("--dist-sigma", type=float, default=3.0, help="distance sigma, mm")
+    ad.add_argument("--ppm", type=float, default=2.0, help="distance sigma, ppm")
+    ad.add_argument("--alpha", type=float, default=0.05, help="global test significance")
+    ad.add_argument("--alpha-w", type=float, default=0.001, help="w-test significance")
+    ad.add_argument("--csv", help="write adjusted points with sigmas and ellipses")
+    ad.add_argument("--dxf", help="points and 95%% ellipses to DXF")
+    ad.add_argument("--ellipse-scale", type=float, default=1000.0, help="ellipse drawing scale")
     st = cmds.add_parser("stockpile", help="pile volume and tonnes inside a toe outline")
     st.add_argument("project")
     st.add_argument("pile", help="surveyed pile surface")
@@ -225,7 +250,78 @@ def _month_end(project: Project, args: argparse.Namespace, out: TextIO) -> None:
                 )
 
 
+def _traverse(args: argparse.Namespace, out: TextIO) -> None:
+    t = nw.read_traverse(args.file, unit=args.unit)
+    r = nw.traverse(
+        t.back, t.start, t.stations, t.angles, t.distances, t.end, t.fore, rule=args.rule
+    )
+    su = "cc" if args.unit == "gon" else "arc seconds"
+    out.write(
+        f"angular misclosure : {nw.sigma_from_rad(r.angular_misclosure, args.unit):.1f} "
+        f"{su} over {len(t.stations)} angles\n"
+    )
+    out.write(f"misclosure dY, dX  : {1000 * r.dy:.1f} mm, {1000 * r.dx:.1f} mm\n")
+    out.write(
+        f"linear misclosure  : {1000 * r.linear_misclosure:.1f} mm in {r.length:.3f} m "
+        f"(1 : {r.relative:,.0f})\n"
+    )
+    out.write("point,Y,X\n")
+    for s in t.stations:
+        y, x = r.coords[s]
+        out.write(f"{s},{y:.4f},{x:.4f}\n")
+    if args.csv:
+        with Path(args.csv).open("w", encoding="utf-8", newline="") as f:
+            f.write("point,Y,X\n")
+            f.writelines(f"{s},{r.coords[s][0]:.4f},{r.coords[s][1]:.4f}\n" for s in t.stations)
+
+
+def _adjust(args: argparse.Namespace, out: TextIO) -> None:
+    net = nw.read_network(
+        args.file,
+        unit=args.unit,
+        dir_sigma=args.dir_sigma,
+        dist_sigma_mm=args.dist_sigma,
+        dist_ppm=args.ppm,
+    )
+    r = nw.adjust(net, alpha_global=args.alpha, alpha_w=args.alpha_w)
+    for line in nw.report_lines(net, r):
+        out.write(line + "\n")
+    if args.csv:
+        with Path(args.csv).open("w", encoding="utf-8", newline="") as f:
+            f.write("point,Y,X,fixed,sY_m,sX_m,a_m,b_m,a95_m,b95_m,bearing_a\n")
+            for p, (y, x) in sorted(r.coords.items()):
+                e = r.ellipses.get(p)
+                if e is None:
+                    f.write(f"{p},{y:.4f},{x:.4f},1,,,,,,,\n")
+                else:
+                    f.write(
+                        f"{p},{y:.4f},{x:.4f},0,{r.sigma_y[p]:.4f},{r.sigma_x[p]:.4f},"
+                        f"{e.a:.4f},{e.b:.4f},{e.a95:.4f},{e.b95:.4f},"
+                        f"{nw.from_rad(e.bearing, args.unit):.4f}\n"
+                    )
+    if args.dxf:
+        polys, texts = [], []
+        for p, (y, x) in r.coords.items():
+            texts.append(Text("NOKTA", np.array([y, x, 0.0]), p, 1.0))
+            e = r.ellipses.get(p)
+            if e is None:
+                continue
+            t = np.linspace(0, 2 * np.pi, 73)[:-1]
+            k = args.ellipse_scale
+            u, w = e.a95 * k * np.cos(t), e.b95 * k * np.sin(t)
+            sb, cb = np.sin(e.bearing), np.cos(e.bearing)
+            pts = np.column_stack([y + u * sb + w * cb, x + u * cb - w * sb, np.zeros(len(t))])
+            polys.append(Polyline("ELIPS95", pts, closed=True))
+        write_dxf(Path(args.dxf), polylines=polys, texts=texts)
+
+
 def survey_command(args: argparse.Namespace, out: TextIO) -> int:
+    if args.sv_command == "traverse":
+        _traverse(args, out)
+        return 0
+    if args.sv_command == "adjust":
+        _adjust(args, out)
+        return 0
     with Project.open(args.project) as project:
         if args.sv_command == "stockpile":
             _stockpile(project, args, out)
