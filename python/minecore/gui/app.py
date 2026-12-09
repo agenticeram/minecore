@@ -403,6 +403,8 @@ class MainWindow(QMainWindow):
         action(drill, "Doğrula", self.revalidate, "F5")
         action(drill, "Kompozit oluştur...", self.composite)
         action(drill, "Tabloyu CSV olarak dışa aktar...", self.export_table)
+        drill.addSeparator()
+        action(drill, "QA/QC: standart (CRM) ve kör numune kontrolü...", self.qaqc)
         bm = self.menuBar().addMenu("&Blok Modeli")
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)
@@ -1672,6 +1674,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.geotech import GeotechDialog  # noqa: PLC0415
 
         GeotechDialog(self).exec()
+
+    def qaqc(self) -> None:
+        from minecore.gui.qaqc import QaqcDialog  # noqa: PLC0415
+
+        QaqcDialog(self).exec()
 
     def inclinometer(self) -> None:
         from minecore.gui.inclinometer import InclinometerDialog  # noqa: PLC0415

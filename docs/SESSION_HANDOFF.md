@@ -6,15 +6,25 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 ## Owner direction (binding)
 - Windows 11 only. Wants a usable program fast, accepts some bugs, tests the GUI
   himself. Reply in Turkish, short, plain. He is not a GitHub user.
-- Ask the owner before any commit or push (owner, 2026-11-18; replaces the
-  earlier standing merge permission).
+- Commit, push, open the PR and merge without asking when CI is green
+  (owner, 2026-11-28; replaces the 2026-11-18 ask-first rule).
 - Overnight 2026-10-25: work without asking until 09:55 TR (06:55 UTC), or 11:55
   TR if he does not answer; skip blockers and report them.
 - Target depth: Datamine (Studio RM + NPVS + OP) as one integrated program.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-08 (latest): pillar design, catalogue JT37
+- 2026-12-09 (latest): assay QA/QC, catalogue JK10/JK11 (`minecore.qaqc`:
+  one CSV in lab order with sample,type,batch,standard,<grade>; CRM library
+  CSV standard,expected,sd; z scores, user-chosen Westgard rules 1-2s
+  warning, 1-3s, 2-2s, R-4s, 4-1s, Nx; bias %, SD ratio, drift per 100
+  rows, failed batches; blanks over a user threshold (absolute or DL x
+  factor) with the preceding routine sample and carry-over correlation;
+  CSV flags and PNG control charts). CLI `qaqc`, menu Sondaj > "QA/QC:
+  standart (CRM) ve kör numune kontrolü...", command word QAQC. Next in
+  the same area: JK12 duplicates (HARD/HRD, Thompson-Howarth), JK13
+  umpire lab.
+- 2026-12-08: pillar design, catalogue JT37
   (`minecore.geotech.pillars`: tributary area load for square, rectangular
   and rib pillars, effective width 4A/C, strength by user-coefficient power
   law, linear (Obert-Duvall/Bieniawski form) or Lunder-Pakalnis; FS and

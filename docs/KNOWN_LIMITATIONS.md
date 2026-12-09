@@ -773,3 +773,11 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   blunder test cannot flag anything with fewer than 10 points (one error
   can be at most sqrt(n) x RMSE).
 - No vegetated / non-vegetated split (ASPRS VVA); limits are the user's.
+
+## Assay QA/QC: CRM and blanks (catalogue JK10, JK11)
+- Works on a CSV in laboratory order; it is not yet linked to the project
+  drillhole database (assays are not flagged in the project).
+- `<x` (below detection) is read as x; negative lab codes are taken as is.
+- Westgard rules run per standard over the whole file, not reset per batch.
+- Drift is a linear slope over row number, not over analysis date.
+- No duplicates (JK12) or umpire lab (JK13) yet; no PDF QC report.

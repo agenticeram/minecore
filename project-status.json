@@ -346,6 +346,10 @@
     {
       "id": "JT37",
       "state": "SUBMITTED: pillar design (tributary load, power/linear/Lunder-Pakalnis strength, FS, width for target FS), 2026-12-08"
+    },
+    {
+      "id": "JK10-JK11",
+      "state": "SUBMITTED: assay QA/QC: CRM control charts, user-chosen Westgard rules, bias/drift, failed batches; blank threshold and carry-over, 2026-12-09"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"
