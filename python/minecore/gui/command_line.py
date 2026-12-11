@@ -245,6 +245,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("QAQC", "Analiz QA/QC: standart (CRM) kontrol grafikleri, kör numune", "qaqc"),
     ("DUPLIKAT", "Duplikat kesinliği: HARD, CV, Thompson-Howarth, RMA", "qaqc_dup"),
     ("HAKEMLAB", "Hakem laboratuvar yanlılığı: t testi, RMA, QQ grafiği", "qaqc_umpire"),
+    ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
     ("DUZLEMSELKAYMA", "Şev duraylılığı: düzlemsel kayma güvenlik katsayısı", "planar"),

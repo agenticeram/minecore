@@ -30,7 +30,8 @@ velocity, inverse velocity, TARP (JT42-JT44), slope angle design and Q
 support quantities (JT23/JT39), inclinometer reduction (JT46),
 Goodman-Bray block toppling (JT21), pillar design (JT37), assay QA/QC:
 CRM control charts with Westgard rules and blanks (JK10/JK11), duplicate
-precision (HARD, Thompson-Howarth) and umpire lab bias (JK12/JK13); see
+precision (HARD, Thompson-Howarth) and umpire lab bias (JK12/JK13), bulk
+density reduction, regression and block assignment (JK14); see
 `docs/SESSION_HANDOFF.md`.
 
 ## Sahibi için (Türkçe kısa özet)

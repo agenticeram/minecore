@@ -407,6 +407,7 @@ class MainWindow(QMainWindow):
         action(drill, "QA/QC: standart (CRM) ve kör numune kontrolü...", self.qaqc)
         action(drill, "QA/QC: duplikat kesinliği (HARD, Thompson-Howarth)...", self.qaqc_dup)
         action(drill, "QA/QC: hakem laboratuvar yanlılığı...", self.qaqc_umpire)
+        action(drill, "Yoğunluk: ölçüm, istatistik, blok modele atama...", self.density)
         bm = self.menuBar().addMenu("&Blok Modeli")
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)
@@ -1691,6 +1692,12 @@ class MainWindow(QMainWindow):
         from minecore.gui.qaqcpairs import QaqcPairsDialog  # noqa: PLC0415
 
         QaqcPairsDialog(self, "umpire").exec()
+
+    def density(self) -> None:
+        from minecore.gui.density import DensityDialog  # noqa: PLC0415
+
+        DensityDialog(self, self.project).exec()
+        self.refresh()
 
     def inclinometer(self) -> None:
         from minecore.gui.inclinometer import InclinometerDialog  # noqa: PLC0415
