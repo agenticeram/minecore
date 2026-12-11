@@ -350,6 +350,10 @@
     {
       "id": "JK10-JK11",
       "state": "SUBMITTED: assay QA/QC: CRM control charts, user-chosen Westgard rules, bias/drift, failed batches; blank threshold and carry-over, 2026-12-09"
+    },
+    {
+      "id": "JK12-JK13",
+      "state": "SUBMITTED: duplicate precision (HARD/HRD, RMS CV, Thompson-Howarth, RMA) and umpire lab bias (paired t, RMA intervals, QQ), 2026-12-11"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"

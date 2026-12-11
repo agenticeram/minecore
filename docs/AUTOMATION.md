@@ -168,6 +168,8 @@ minecore-cli geotech kinematic eklemler.csv --slope-dip 60 --slope-dipdir 90 --f
 minecore-cli geotech sets karot.csv --format alpha-beta --count 2
 minecore-cli geotech rmr --ucs 80 --rqd 70 --spacing 0.4 --persistence 2 --aperture 0.5 --roughness rough --infilling none --weathering slightly --groundwater damp
 minecore-cli qaqc analizler.csv --grade AU --crm-library crm.csv --rules 1-3s,2-2s,R-4s,10x --detection-limit 0.005 --dl-factor 5 --csv qc.csv --png qc.png
+minecore-cli qaqc-dup ciftler.csv --a AU --b AU_DUP --group tip --hard-limit 10 --pass-pct 90 --min-mean 0.05 --precision-at 0.5,1 --csv d.csv --png d.png
+minecore-cli qaqc-umpire hakem.csv --a AU_LAB1 --b AU_LAB2 --confidence 0.95 --png h.png
 minecore-cli inclinometer inklino.csv --interval 0.5 --constant 25000 --a0-azimuth 120 --shear 2 --csv profil.csv --png profil.png
 minecore-cli slope-monitor prizmalar.csv --window 24 --levels "Yesil:0,Sari:5,Kirmizi:20" --inverse-velocity --onset 2026-11-20 --csv hiz.csv --png hiz.png
 minecore-cli geotech pillar --width 10 --length 10 --room 6 --crosscut 6 --height 5 --depth 500 --unit-weight 0.027 --method power --k 133 --a 0.5 --b 0.75 --target-fs 1.6

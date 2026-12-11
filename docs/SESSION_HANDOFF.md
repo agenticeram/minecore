@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-12-08 (architect, thread "Sıradaki eksik özelliği ekle").
+Updated: 2026-12-11 (architect, thread "Sıradaki eksik özelliği ekle").
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,7 +14,17 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-09 (latest): assay QA/QC, catalogue JK10/JK11 (`minecore.qaqc`:
+- 2026-12-11 (latest): duplicates and umpire lab, catalogue JK12/JK13
+  (`minecore.qaqc_pairs`: one CSV row per pair, user columns A/B and an
+  optional group column (duplicate type); pairs under a user minimum mean
+  skipped; HARD/HRD, share within a user HARD limit vs a user pass share,
+  RMS CV, Thompson-Howarth sigma0 + k c with precision at user grades, RMA
+  with SE and t intervals; umpire: paired t interval and p, relative bias,
+  slope-not-1 / intercept-not-0 flags, QQ plot). CLI `qaqc-dup`,
+  `qaqc-umpire`; menu Sondaj > "QA/QC: duplikat kesinliği..." and "QA/QC:
+  hakem laboratuvar yanlılığı..." (`gui/qaqcpairs.py`), command words
+  DUPLIKAT, HAKEMLAB. Next in the area: JK14 density, JK15 statistics.
+- 2026-12-09: assay QA/QC, catalogue JK10/JK11 (`minecore.qaqc`:
   one CSV in lab order with sample,type,batch,standard,<grade>; CRM library
   CSV standard,expected,sd; z scores, user-chosen Westgard rules 1-2s
   warning, 1-3s, 2-2s, R-4s, 4-1s, Nx; bias %, SD ratio, drift per 100

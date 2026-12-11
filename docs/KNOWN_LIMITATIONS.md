@@ -780,4 +780,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - `<x` (below detection) is read as x; negative lab codes are taken as is.
 - Westgard rules run per standard over the whole file, not reset per batch.
 - Drift is a linear slope over row number, not over analysis date.
-- No duplicates (JK12) or umpire lab (JK13) yet; no PDF QC report.
+- No PDF QC report.
+
+## Duplicates and umpire lab (catalogue JK12, JK13)
+- Pairs come from one CSV (one row per pair); pairing originals with
+  duplicates by sample id inside the drillhole database is not done.
+- Thompson-Howarth drops the incomplete last group and assumes normal,
+  pair-independent errors; a negative sigma0 is reported as fitted.
+- RMA standard errors assume bivariate normality; no robust or weighted
+  regression and no bootstrap intervals.
+- Umpire significance uses the paired t test only (no sign/Wilcoxon test).
