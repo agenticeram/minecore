@@ -405,6 +405,8 @@ class MainWindow(QMainWindow):
         action(drill, "Tabloyu CSV olarak dışa aktar...", self.export_table)
         drill.addSeparator()
         action(drill, "QA/QC: standart (CRM) ve kör numune kontrolü...", self.qaqc)
+        action(drill, "QA/QC: duplikat kesinliği (HARD, Thompson-Howarth)...", self.qaqc_dup)
+        action(drill, "QA/QC: hakem laboratuvar yanlılığı...", self.qaqc_umpire)
         bm = self.menuBar().addMenu("&Blok Modeli")
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)
@@ -1679,6 +1681,16 @@ class MainWindow(QMainWindow):
         from minecore.gui.qaqc import QaqcDialog  # noqa: PLC0415
 
         QaqcDialog(self).exec()
+
+    def qaqc_dup(self) -> None:
+        from minecore.gui.qaqcpairs import QaqcPairsDialog  # noqa: PLC0415
+
+        QaqcPairsDialog(self, "duplicate").exec()
+
+    def qaqc_umpire(self) -> None:
+        from minecore.gui.qaqcpairs import QaqcPairsDialog  # noqa: PLC0415
+
+        QaqcPairsDialog(self, "umpire").exec()
 
     def inclinometer(self) -> None:
         from minecore.gui.inclinometer import InclinometerDialog  # noqa: PLC0415
