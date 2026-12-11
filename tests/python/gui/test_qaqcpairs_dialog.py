@@ -26,8 +26,9 @@ def test_run(qapp: QApplication, tmp_path: Path) -> None:
     f.write_text("sample,au,au_d\n" + "\n".join(
         f"S{i},{1 + i % 5},{(1 + i % 5) * 1.02 + 0.01 * (i % 3):.4f}" for i in range(30)),
         encoding="utf-8")  # fmt: skip
+    parent = QWidget()
     for mode, expect in (("duplicate", "median HARD"), ("umpire", "mean difference")):
-        d = QaqcPairsDialog(QWidget(), mode)
+        d = QaqcPairsDialog(parent, mode)
         d.file.setText(str(f))
         d.col_a.addItem("au")
         d.col_b.addItem("au_d")
