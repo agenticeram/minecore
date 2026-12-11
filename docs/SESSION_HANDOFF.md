@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-12-11 (architect, thread "Sıradaki eksik özelliği ekle").
+Updated: 2026-12-11 (architect, thread "Sıradaki eksik özelliği ekle", JK14).
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,6 +14,17 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-11 (latest): bulk density, catalogue JK14 (`minecore.density`:
+  CSV per piece; Archimedes, paraffin wax (user wax density), caliper or
+  direct; oven dry mass gives moisture and dry density; user plausible
+  range; per-domain length-weighted mean/SD/CV/percentiles; multiple linear
+  regression on grade columns with SE/R2/RMSE; block assignment in order
+  IDW (same domain, user radius/min/max/power) -> regression on block
+  grades (clipped to measured range) -> domain mean -> user default, with
+  `<name>_src` 1-4). CLI `density`, `density-assign`; menu Sondaj >
+  "Yoğunluk: ölçüm, istatistik, blok modele atama..." (`gui/density.py`),
+  command word YOGUNLUK. Next in the area: JK15 statistics, JK17 contact
+  analysis, JK18 top cut.
 - 2026-12-11 (latest): duplicates and umpire lab, catalogue JK12/JK13
   (`minecore.qaqc_pairs`: one CSV row per pair, user columns A/B and an
   optional group column (duplicate type); pairs under a user minimum mean

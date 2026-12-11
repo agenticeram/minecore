@@ -790,3 +790,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - RMA standard errors assume bivariate normality; no robust or weighted
   regression and no bootstrap intervals.
 - Umpire significance uses the paired t test only (no sign/Wilcoxon test).
+
+## Bulk density (catalogue JK14)
+- Measurements come from one CSV with x,y,z for spatial use; density
+  intervals are not yet read from the drillhole database or desurveyed.
+- Gamma-gamma logs are only taken as an already calibrated `density`
+  column (method direct); no log calibration against core.
+- Inverse distance assignment uses isotropic search, no octants, no
+  kriging of density and no density-weighted grade estimation.
+- Regression is ordinary least squares on block grade estimates; the
+  regression bias from smoothed estimates is not corrected.

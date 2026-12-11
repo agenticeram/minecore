@@ -20,6 +20,7 @@ from typing import Any, TextIO
 from minecore import (
     _core,
     cli_blastperf,
+    cli_density,
     cli_geotech,
     cli_gis,
     cli_inclinometer,
@@ -180,6 +181,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tre
     cli_monitor.add_parsers(commands)
     cli_inclinometer.add_parsers(commands)
     cli_qaqc.add_parsers(commands)
+    cli_density.add_parsers(commands)
     cli_geotech.add_parsers(commands)
     _add_run_parser(commands)
     return parser
@@ -413,6 +415,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_monitor.HANDLERS,
         **cli_inclinometer.HANDLERS,
         **cli_qaqc.HANDLERS,
+        **cli_density.HANDLERS,
         **cli_geotech.HANDLERS,
     }
     if args.command in handlers:
