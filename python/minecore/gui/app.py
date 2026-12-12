@@ -412,6 +412,8 @@ class MainWindow(QMainWindow):
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)
         action(bm, "Örnek istatistikleri ve üst kesme (top-cut)...", self.sample_stats)
+        action(bm, "Üst kesme seçimi: decile (Parrish), kümülatif CV, kırılma...", self.top_cut)
+        action(bm, "Kontak analizi: sert / yumuşak alan sınırı...", self.contact_analysis)
         action(bm, "Variogram analizi...", self.variogram)
         action(bm, "Tenör kestirimi (NN / IDW / Kriging)...", self.estimate)
         action(bm, "Kestirim doğrulama (swath, çapraz doğrulama)...", self.validate_estimate)
@@ -1692,6 +1694,16 @@ class MainWindow(QMainWindow):
         from minecore.gui.qaqcpairs import QaqcPairsDialog  # noqa: PLC0415
 
         QaqcPairsDialog(self, "umpire").exec()
+
+    def top_cut(self) -> None:
+        from minecore.gui.gradeanalysis import GradeAnalysisDialog  # noqa: PLC0415
+
+        GradeAnalysisDialog(self, "topcut").exec()
+
+    def contact_analysis(self) -> None:
+        from minecore.gui.gradeanalysis import GradeAnalysisDialog  # noqa: PLC0415
+
+        GradeAnalysisDialog(self, "contact").exec()
 
     def density(self) -> None:
         from minecore.gui.density import DensityDialog  # noqa: PLC0415

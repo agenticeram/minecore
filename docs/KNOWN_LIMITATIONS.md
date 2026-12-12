@@ -800,3 +800,16 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   kriging of density and no density-weighted grade estimation.
 - Regression is ordinary least squares on block grade estimates; the
   regression bias from smoothed estimates is not corrected.
+
+## Contact analysis and top cut (catalogue JK17/JK18)
+- Contact distances are downhole along the hole, not true 3D distance to a
+  modelled contact surface; oblique intersections overstate distances.
+- Contacts with A above B and B above A are pooled; no separate profile per
+  direction yet.
+- The hard/soft indication is a statistical aid (Welch test + transition
+  distance with user alpha and tolerance), not a geological decision.
+- Top cut: no metal-at-risk simulation (Parker) and no distance-limited
+  high-yield restriction in estimation; the log-probability break is one
+  two-line fit on the upper half of the data, a candidate only.
+- `topcut --apply` caps every row of the file, also with `--only`.
+- Negative values used as below-detection codes are read as numbers.

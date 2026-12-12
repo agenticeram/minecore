@@ -172,6 +172,8 @@ minecore-cli qaqc-dup ciftler.csv --a AU --b AU_DUP --group tip --hard-limit 10 
 minecore-cli qaqc-umpire hakem.csv --a AU_LAB1 --b AU_LAB2 --confidence 0.95 --png h.png
 minecore-cli density olcumler.csv --method wax --wax-density 0.9 --domain lito --grades FE,S --min 1.5 --max 5.5 --csv d.csv --table t.csv --png d.png
 minecore-cli density-assign proje.mcproj model olcumler.csv --domain lito --block-domain LITO --domain-map OX=1,SUL=2 --default 2.6 --regression --grades FE,S --idw-radius 50 --name YOGUNLUK
+minecore-cli contact assay.csv --grade AU_PPM --domain-file lithology.csv --domain LITOLOJI --a AND --b QV --bin 2 --max-distance 20 --alpha 0.05 --tolerance 0.2 --table k.csv --png k.png
+minecore-cli topcut assay.csv --grade AU_PPM --domain-file lithology.csv --domain LITOLOJI --only QV --decile-share 0.4 --decile-ratio 2.3 --percentile-share 0.1 --cap "8 10" --apply 8 --csv capped.csv --png t.png
 minecore-cli inclinometer inklino.csv --interval 0.5 --constant 25000 --a0-azimuth 120 --shear 2 --csv profil.csv --png profil.png
 minecore-cli slope-monitor prizmalar.csv --window 24 --levels "Yesil:0,Sari:5,Kirmizi:20" --inverse-velocity --onset 2026-11-20 --csv hiz.csv --png hiz.png
 minecore-cli geotech pillar --width 10 --length 10 --room 6 --crosscut 6 --height 5 --depth 500 --unit-weight 0.027 --method power --k 133 --a 0.5 --b 0.75 --target-fs 1.6

@@ -358,6 +358,10 @@
     {
       "id": "JK14",
       "state": "SUBMITTED: bulk density (Archimedes/wax/caliper, moisture, domain stats, grade regression) and block assignment (IDW, regression, mean, default), 2026-12-11"
+    },
+    {
+      "id": "JK17-JK18",
+      "state": "SUBMITTED: contact analysis (downhole distance profiles, Welch test, transition distance, hard/soft indication) and top cut selection (Parrish deciles, cumulative CV, log-probability break, cap table, capped CSV), 2026-12-12"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"
