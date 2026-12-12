@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-12-11 (architect, thread "Sıradaki eksik özelliği ekle", JK14).
+Updated: 2026-12-12 (architect, thread "Sıradaki eksik özelliği ekle", JK17/JK18).
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,7 +14,23 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-11 (latest): bulk density, catalogue JK14 (`minecore.density`:
+- 2026-12-12 (latest): contact analysis and top cut, catalogue JK17/JK18
+  (`minecore.contact`: interval CSV hole/from/to/grade, domain from a column
+  or a separate lithology log by midpoint, Turkish headers found by the
+  importer aliases; bad, zero-length and overlapping rows skipped and
+  counted; runs per hole broken by a user max gap; signed downhole distance
+  to each A|B contact, bins of user width to a user max distance,
+  length-weighted means; near-contact Welch test, far field = outer half of
+  the sampled distance, transition distance (user tolerance and z from
+  alpha, towards the other domain); indication hard / soft (sharing
+  distance) / no boundary. `minecore.topcut`: Parrish deciles and top
+  percentiles by length, user thresholds t1-t3, cumulative CV, two-line
+  log-probability break, cap table, `<grade>_cap` CSV in the source
+  delimiter). CLI `contact`, `topcut`; menu Blok Modeli > "Üst kesme
+  seçimi..." and "Kontak analizi..." (`gui/gradeanalysis.py`), command
+  words USTKESME, KONTAK. Next in the area: JK15 statistics (box plots by
+  domain, scatter/correlation, QQ/PP), JK16 geochemistry.
+- 2026-12-11: bulk density, catalogue JK14 (`minecore.density`:
   CSV per piece; Archimedes, paraffin wax (user wax density), caliper or
   direct; oven dry mass gives moisture and dry density; user plausible
   range; per-domain length-weighted mean/SD/CV/percentiles; multiple linear
@@ -25,7 +41,7 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
   "Yoğunluk: ölçüm, istatistik, blok modele atama..." (`gui/density.py`),
   command word YOGUNLUK. Next in the area: JK15 statistics, JK17 contact
   analysis, JK18 top cut.
-- 2026-12-11 (latest): duplicates and umpire lab, catalogue JK12/JK13
+- 2026-12-11: duplicates and umpire lab, catalogue JK12/JK13
   (`minecore.qaqc_pairs`: one CSV row per pair, user columns A/B and an
   optional group column (duplicate type); pairs under a user minimum mean
   skipped; HARD/HRD, share within a user HARD limit vs a user pass share,
