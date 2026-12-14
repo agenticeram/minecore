@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08",
+  "updated": "2026-12-14",
   "current_milestone": "P1",
   "milestones": [
     {
@@ -362,6 +362,10 @@
     {
       "id": "JK17-JK18",
       "state": "SUBMITTED: contact analysis (downhole distance profiles, Welch test, transition distance, hard/soft indication) and top cut selection (Parrish deciles, cumulative CV, log-probability break, cap table, capped CSV), 2026-12-12"
+    },
+    {
+      "id": "JK15",
+      "state": "SUBMITTED: exploratory statistics by domain (weighted Hazen quantiles, Tukey/log box plots, CV flag, Kruskal-Wallis), correlation matrix with OLS/RMA regression, QQ/PP plots with two-sample KS; three PRs, 2026-12-14"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"
