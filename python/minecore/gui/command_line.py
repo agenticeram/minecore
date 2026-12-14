@@ -255,6 +255,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "Kontak analizi: kontağa uzaklığa göre tenör, sert / yumuşak sınır",
         "contact_analysis",
     ),
+    ("KUTUGRAFIK", "Alanlara göre tenör istatistiği ve kutu grafiği, KV uyarısı", "domain_boxes"),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
