@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-12-12 (architect, thread "Sıradaki eksik özelliği ekle", JK17/JK18).
+Updated: 2026-12-14 (architect, daily PR run, JK15 in three PRs).
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,7 +14,19 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-12 (latest): contact analysis and top cut, catalogue JK17/JK18
+- 2026-12-14 (latest): exploratory statistics, catalogue JK15, as three
+  PRs from the daily scheduled run (2-4 genuine PRs per day, owner's
+  request). `minecore.explore`: weighted Hazen quantiles; box plots by
+  domain (user whisker factor, log box, user CV limit flag,
+  Kruskal-Wallis); Pearson (weighted, pairwise) and Spearman matrices
+  with OLS (slope SE) and RMA regression; QQ/PP of two domains or two
+  files with weighted KS distance. CLI `stats-domain`, `stats-correl`,
+  `stats-qq`; menu Blok Modeli > "Keşifsel istatistik: ..." (three
+  entries, `gui/explore.py`), command words KUTUGRAFIK, KORELASYON,
+  QQGRAFIK. Still missing in JK15: linked plot/3D selection, polygonal
+  declustering. Next: JK16 geochemistry (log-ratio, PCA, anomaly
+  thresholds), then JK28/JK29 variogram and kriging gaps.
+- 2026-12-12: contact analysis and top cut, catalogue JK17/JK18
   (`minecore.contact`: interval CSV hole/from/to/grade, domain from a column
   or a separate lithology log by midpoint, Turkish headers found by the
   importer aliases; bad, zero-length and overlapping rows skipped and

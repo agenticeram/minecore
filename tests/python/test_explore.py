@@ -164,3 +164,47 @@ def test_cli_stats_correl(tmp_path: Path) -> None:
     assert "cu = 1 + 2 x au" in out.getvalue()
     assert "(20 pairs)" in out.getvalue()
     assert (tmp_path / "r.png").stat().st_size > 1000
+
+
+def test_qq_scaled_copy_and_identical() -> None:
+    rng = np.random.default_rng(5)
+    a = rng.lognormal(0, 1, 500)
+    w = np.ones(500)
+    same = ex.qq_pp(a, w, a.copy(), w)
+    assert same.ks_d == 0.0
+    assert same.qb == pytest.approx(same.qa)
+    double = ex.qq_pp(a, w, 2 * a, w, probs=[0.1, 0.5, 0.9])
+    assert double.qb == pytest.approx(2 * double.qa)  # QQ points on y = 2x
+
+
+def test_pp_ks_distance_of_shifted_sets() -> None:
+    a = np.arange(1.0, 11.0)
+    res = ex.qq_pp(a, np.ones(10), a + 5, np.ones(10))
+    # at 5: F_A = 0.5, F_B = 0
+    assert res.ks_d == pytest.approx(0.5)
+    assert res.ks_p == pytest.approx(stats.ks_2samp(a, a + 5).pvalue)
+
+
+def test_weighted_ecdf() -> None:
+    f = ex.weighted_ecdf(np.array([1.0, 2.0, 3.0]), np.array([1.0, 2.0, 1.0]),
+                         np.array([0.5, 1.0, 2.5, 3.0]))  # fmt: skip
+    assert f == pytest.approx([0.0, 0.25, 0.75, 1.0])
+
+
+def test_cli_stats_qq_domains_and_files(tmp_path: Path) -> None:
+    rows = [f"H;{i};{i + 1};{'A' if i < 20 else 'B'};{(i % 20) + 1}" for i in range(40)]
+    f = _csv(tmp_path, ["hole;from;to;dom;au", *rows])
+    out = io.StringIO()
+    code = cli.main(["stats-qq", str(f), "--grade", "au", "--domain", "dom", "--a", "A",
+                     "--b", "B", "--png", str(tmp_path / "q.png")], out=out)  # fmt: skip
+    assert code == 0
+    assert "D = 0.0000" in out.getvalue()
+    g = tmp_path / "g.csv"
+    g.write_text("au_ppm\n" + "\n".join(str(2 * (i + 1)) for i in range(20)), encoding="utf-8")
+    out = io.StringIO()
+    code = cli.main(["stats-qq", str(f), "--grade", "au", "--domain", "dom", "--a", "A",
+                     "--file-b", str(g), "--grade-b", "au_ppm", "--probs", "50",
+                     "--table", str(tmp_path / "q.csv")], out=out)  # fmt: skip
+    assert code == 0
+    assert "mean B/A 2" in out.getvalue()
+    assert (tmp_path / "q.csv").read_text().splitlines()[1] == "0.5,10.5,21"

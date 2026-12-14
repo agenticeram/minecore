@@ -36,6 +36,7 @@ from minecore.gui.resource import _spin
 MODES = (
     ("box", "Alanlara göre kutu grafiği ve istatistik"),
     ("correl", "Korelasyon matrisi, dağılım grafiği, regresyon"),
+    ("qq", "QQ ve PP grafiği: iki alan veya iki dosya"),
 )
 
 
@@ -105,6 +106,30 @@ class ExploreDialog(QDialog):
         cf.addRow(self.corr_log)
         left.addWidget(self.corr_group)
 
+        self.qq_group = QGroupBox("QQ / PP karşılaştırması")
+        qf = QFormLayout(self.qq_group)
+        self.qq_grade = _combo()
+        self.qq_domain_col = _combo()
+        self.qq_a = _combo()
+        self.qq_b = _combo()
+        self.qq_a.setPlaceholderText("ör. OKS")
+        self.qq_b.setPlaceholderText("ikinci dosya seçiliyse boş bırakılabilir")
+        self.file_b = QLineEdit()
+        self.file_b.setPlaceholderText("boş: iki alan aynı dosyadan")
+        pick_b = QPushButton("İkinci dosya (isteğe bağlı)...")
+        pick_b.clicked.connect(self._pick_b)
+        self.grade_b = _combo()
+        self.grade_b.setPlaceholderText("boş: aynı tenör sütunu")
+        self.qq_log = QCheckBox("Logaritmik eksenler")
+        qf.addRow("Tenör sütunu", self.qq_grade)
+        qf.addRow("Alan sütunu", self.qq_domain_col)
+        qf.addRow("Alan A (yatay eksen)", self.qq_a)
+        qf.addRow("Alan B (düşey eksen)", self.qq_b)
+        qf.addRow(pick_b, self.file_b)
+        qf.addRow("İkinci dosyada tenör sütunu", self.grade_b)
+        qf.addRow(self.qq_log)
+        left.addWidget(self.qq_group)
+
         run = QPushButton("Hesapla")
         run.clicked.connect(self.run)
         left.addWidget(run)
@@ -128,10 +153,23 @@ class ExploreDialog(QDialog):
         self._mode_changed()
 
     def _groups(self) -> dict[str, QGroupBox]:
-        return {"box": self.box_group, "correl": self.corr_group}
+        return {"box": self.box_group, "correl": self.corr_group, "qq": self.qq_group}
 
     def _combos(self) -> list[QComboBox]:
-        return [self.grade, self.domain_col, self.corr_domain_col]
+        return [
+            self.grade,
+            self.domain_col,
+            self.corr_domain_col,
+            self.qq_grade,
+            self.qq_domain_col,
+        ]
+
+    def _pick_b(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "İkinci dosya", "", "CSV (*.csv *.txt)")
+        if path:
+            self.file_b.setText(path)
+            self.grade_b.clear()
+            self.grade_b.addItems(["", *ct.headers(path)])
 
     def _mode_changed(self) -> None:
         for key, group in self._groups().items():
@@ -154,6 +192,18 @@ class ExploreDialog(QDialog):
             "unweighted": not self.weighted.isChecked(), "table": table,
             "png": str(self._png),
         }  # fmt: skip
+        if self.mode.currentData() == "qq":
+            if not self.qq_grade.currentText().strip():
+                raise ValueError("Tenör sütununu seçin.")
+            return "stats-qq", argparse.Namespace(
+                **common, grade=self.qq_grade.currentText().strip(),
+                domain_col=self.qq_domain_col.currentText().strip() or None,
+                a=self.qq_a.currentText().strip() or None,
+                b=self.qq_b.currentText().strip() or None,
+                file_b=self.file_b.text().strip() or None,
+                grade_b=self.grade_b.currentText().strip() or None, probs=None,
+                log=self.qq_log.isChecked(),
+            )  # fmt: skip
         if self.mode.currentData() == "correl":
             if len(self.columns.text().split()) < 2:
                 raise ValueError("En az iki sütun yazın.")

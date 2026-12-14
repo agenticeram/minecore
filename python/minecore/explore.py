@@ -33,6 +33,13 @@ Correlation and regression:
   (slope sign(r) s_y/s_x), which treats both variables as measured with
   error, as for two elements of the same sample.
 
+QQ and PP plots: two distributions, two domains of one file or one column
+of two files (two campaigns, two labs, composites against block
+estimates). Weighted Hazen quantiles at user probabilities (default
+P1-P99) give the QQ plot; the weighted cumulative distributions at the
+pooled values give the PP plot and the two-sample Kolmogorov-Smirnov
+distance D = max |F_A - F_B|; its p value (scipy) is for unweighted samples.
+
 Linked selection between a plot and the 3D view is not here; see
 KNOWN_LIMITATIONS.
 """
@@ -121,7 +128,9 @@ def read_table(  # noqa: PLR0913
     )
 
 
-def weighted_quantiles(v: np.ndarray, w: np.ndarray, probs: Sequence[float]) -> np.ndarray:
+def weighted_quantiles(
+    v: np.ndarray, w: np.ndarray, probs: Sequence[float] | np.ndarray
+) -> np.ndarray:
     """Weighted Hazen quantiles (probabilities 0..1)."""
     order = np.argsort(v, kind="stable")
     vs, ws = v[order], w[order]
@@ -468,5 +477,118 @@ def plot_corr(res: CorrResult, path: str | Path) -> None:
             ax.text(j, i, _f(res.pearson[i, j], 2), ha="center", va="center", fontsize=7)
     fig.colorbar(im, ax=ax, shrink=0.8)
     ax.set_title("Pearson correlation matrix", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(str(path), dpi=110)
+
+
+# --- QQ and PP comparison of two distributions ----------------------------
+
+
+@dataclass
+class QQResult:
+    label_a: str
+    label_b: str
+    n_a: int
+    n_b: int
+    mean_a: float
+    mean_b: float
+    probs: np.ndarray
+    qa: np.ndarray  # quantiles of A at probs
+    qb: np.ndarray
+    pp_a: np.ndarray  # weighted ECDF of A and B at the pooled values
+    pp_b: np.ndarray
+    ks_d: float  # max |F_A - F_B|, weighted
+    ks_p: float  # two-sample KS p value, unweighted
+    log: bool
+
+
+def weighted_ecdf(v: np.ndarray, w: np.ndarray, at: np.ndarray) -> np.ndarray:
+    """Share of the weight with a value <= each point of ``at``."""
+    order = np.argsort(v, kind="stable")
+    vs, cum = v[order], np.cumsum(w[order])
+    idx = np.searchsorted(vs, at, side="right")
+    return np.asarray(np.where(idx > 0, cum[np.maximum(idx - 1, 0)], 0.0) / cum[-1], dtype=float)
+
+
+def qq_pp(  # noqa: PLR0913
+    a: np.ndarray,
+    wa: np.ndarray,
+    b: np.ndarray,
+    wb: np.ndarray,
+    *,
+    labels: tuple[str, str] = ("A", "B"),
+    probs: Sequence[float] | None = None,
+    log: bool = False,
+) -> QQResult:
+    oka, okb = np.isfinite(a), np.isfinite(b)
+    a, wa, b, wb = a[oka], wa[oka], b[okb], wb[okb]
+    if a.size < 2 or b.size < 2:
+        raise ExploreError("each data set needs at least two values")
+    p = np.asarray(probs if probs is not None else np.arange(1, 100) / 100, dtype=float)
+    if p.size == 0 or p.min() <= 0 or p.max() >= 1:
+        raise ExploreError("probabilities must lie strictly between 0 and 1")
+    pooled = np.unique(np.concatenate([a, b]))
+    fa, fb = weighted_ecdf(a, wa, pooled), weighted_ecdf(b, wb, pooled)
+    return QQResult(
+        labels[0], labels[1], int(a.size), int(b.size),
+        float(np.average(a, weights=wa)), float(np.average(b, weights=wb)), p,
+        weighted_quantiles(a, wa, p), weighted_quantiles(b, wb, p), fa, fb,
+        float(np.max(np.abs(fa - fb))), float(stats.ks_2samp(a, b).pvalue), log,
+    )  # fmt: skip
+
+
+def qq_report(res: QQResult) -> list[str]:
+    a, b = res.label_a, res.label_b
+    lines = [
+        f"{a}: n {res.n_a}, mean {_f(res.mean_a)}; {b}: n {res.n_b}, mean {_f(res.mean_b)}; "
+        f"mean {b}/{a} {_f(res.mean_b / res.mean_a if res.mean_a else math.nan, 4)}",
+        f"two-sample Kolmogorov-Smirnov: D = {res.ks_d:.4f} (weighted), "
+        f"p = {res.ks_p:.3g} (unweighted)",
+        "",
+        f"  {'P %':>6} {a:>12} {b:>12} {'diff %':>8}",
+    ]
+    for p, qa, qb in zip(res.probs, res.qa, res.qb, strict=True):
+        if round(100 * p, 6) in {5, 10, 25, 50, 75, 90, 95, 99} or len(res.probs) <= 20:
+            d = 100 * (qb - qa) / qa if qa else math.nan
+            lines.append(f"  {100 * p:6.4g} {_f(qa):>12} {_f(qb):>12} {_f(d, 3):>8}")
+    return lines
+
+
+def write_qq(res: QQResult, path: str | Path) -> None:
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["prob", f"q_{res.label_a}", f"q_{res.label_b}"])
+        for p, qa, qb in zip(res.probs, res.qa, res.qb, strict=True):
+            w.writerow([f"{p:.6g}", f"{qa:.6g}", f"{qb:.6g}"])
+
+
+def plot_qq(res: QQResult, path: str | Path, grade: str = "grade") -> None:
+    import matplotlib  # noqa: PLC0415 - heavy import
+
+    matplotlib.use("Agg", force=False)
+    from matplotlib.figure import Figure  # noqa: PLC0415
+
+    fig = Figure(figsize=(8, 11))
+    ax = fig.add_subplot(2, 1, 1)
+    ax.plot(res.qa, res.qb, "o", ms=3)
+    both = np.concatenate([res.qa, res.qb])
+    lo, hi = float(both.min()), float(both.max())
+    if res.log and lo > 0:
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+    ax.plot([lo, hi], [lo, hi], "k--", lw=0.8, label="1:1")
+    ax.set_xlabel(f"{grade} quantiles, {res.label_a}")
+    ax.set_ylabel(f"{grade} quantiles, {res.label_b}")
+    ax.set_title(f"QQ plot (P{100 * res.probs[0]:g}-P{100 * res.probs[-1]:g})", fontsize=9)
+    ax.legend(fontsize=8)
+    ax.grid(True, which="both", alpha=0.3)
+    ax = fig.add_subplot(2, 1, 2)
+    ax.plot(res.pp_a, res.pp_b, "-", lw=1.2)
+    ax.plot([0, 1], [0, 1], "k--", lw=0.8)
+    ax.set_xlabel(f"cumulative probability, {res.label_a}")
+    ax.set_ylabel(f"cumulative probability, {res.label_b}")
+    ax.set_title(f"PP plot, KS D = {res.ks_d:.3f}", fontsize=9)
+    ax.set_aspect("equal")
+    ax.grid(True, alpha=0.3)
     fig.tight_layout()
     fig.savefig(str(path), dpi=110)
