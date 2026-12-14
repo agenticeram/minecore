@@ -1,8 +1,11 @@
 """``minecore stats-domain``: grade statistics and box plots by domain (JK15).
+``minecore stats-correl``: correlation matrix, scatter and OLS/RMA regression.
 
 minecore stats-domain composites.csv --grade AU --domain DOMAIN
     --domains "OX TR FR" --whisker 1.5 --log --cv-limit 2
     --table boxes.csv --png boxes.png
+minecore stats-correl assay.csv --columns "AU CU AG" --domain DOMAIN --only OX
+    --log --table r.csv --png r.png
 """
 
 from __future__ import annotations
@@ -35,6 +38,12 @@ def add_parsers(commands: Any) -> None:
     b.add_argument("--whisker", type=float, default=1.5, help="whisker length in IQR (Tukey 1.5)")
     b.add_argument("--log", action="store_true", help="box on log grade")
     b.add_argument("--cv-limit", type=float, help="flag domains with a CV above this")
+    c = commands.add_parser("stats-correl", help="correlation matrix, scatter, OLS/RMA regression")
+    _source(c)
+    c.add_argument("--columns", required=True, help="columns; regression is 2nd on 1st")
+    c.add_argument("--domain", dest="domain_col", help="domain column")
+    c.add_argument("--only", dest="domain", help="this domain only (needs --domain)")
+    c.add_argument("--log", action="store_true", help="correlate log values")
 
 
 def _table(args: argparse.Namespace, columns: list[str], domain: str | None) -> ex.Table:
@@ -60,4 +69,22 @@ def stats_domain_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
-HANDLERS = {"stats-domain": stats_domain_command}
+def stats_correl_command(args: argparse.Namespace, out: TextIO) -> int:
+    if args.domain and not args.domain_col:
+        raise ex.ExploreError("--only needs --domain (the domain column)")
+    columns = _names(args.columns)
+    table = _table(args, columns, args.domain_col)
+    res = ex.correlation(table, columns, domain=args.domain, log=args.log)
+    for line in ex.corr_report(table, res, args.domain):
+        out.write(line + "\n")
+    if args.table:
+        ex.write_corr(res, args.table)
+    if args.png:
+        ex.plot_corr(res, args.png)
+    for path in (args.table, args.png):
+        if path:
+            out.write(f"wrote {path}\n")
+    return 0
+
+
+HANDLERS = {"stats-domain": stats_domain_command, "stats-correl": stats_correl_command}

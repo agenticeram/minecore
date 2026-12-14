@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy import stats
 
 from minecore import cli
 from minecore import explore as ex
@@ -89,3 +90,77 @@ def test_cli_stats_domain(tmp_path: Path) -> None:
     assert text.index(" B ") < text.index(" A ")
     assert (tmp_path / "b.png").stat().st_size > 1000
     assert (tmp_path / "b.csv").read_text().count("\n") == 3
+
+
+def _table(cols: dict[str, list[float]], w: list[float] | None = None) -> ex.Table:
+    n = len(next(iter(cols.values())))
+    return ex.Table(list(cols), {k: np.array(v, dtype=float) for k, v in cols.items()},
+                    np.array(w or [1.0] * n), np.array([""] * n, dtype=object), w is not None,
+                    n, 0)  # fmt: skip
+
+
+def test_exact_line_ols_equals_rma() -> None:
+    x = np.arange(10.0)
+    f = ex.weighted_fit(x, 2 * x + 1, np.ones(10))
+    assert f.slope == pytest.approx(2.0)
+    assert f.intercept == pytest.approx(1.0)
+    assert f.rma_slope == pytest.approx(2.0)
+    assert f.r2 == pytest.approx(1.0)
+    assert f.slope_se == pytest.approx(0.0, abs=1e-12)
+
+
+def test_ols_against_scipy_and_rma_formula() -> None:
+    rng = np.random.default_rng(3)
+    x = rng.normal(5, 2, 200)
+    y = 0.7 * x + rng.normal(0, 1, 200)
+    f = ex.weighted_fit(x, y, np.ones(200))
+    ref = stats.linregress(x, y)
+    assert f.slope == pytest.approx(ref.slope)
+    assert f.intercept == pytest.approx(ref.intercept)
+    assert f.slope_se == pytest.approx(ref.stderr)
+    assert f.r == pytest.approx(ref.rvalue)
+    assert f.rma_slope == pytest.approx(np.std(y) / np.std(x))
+    assert f.rma_slope == pytest.approx(f.slope / f.r)  # RMA = OLS / r
+
+
+def test_weights_equal_repeated_rows() -> None:
+    a = ex.correlation(_table({"x": [1, 2, 3, 4], "y": [2, 1, 4, 3]}, [1, 2, 1, 3]))
+    b = ex.correlation(_table({"x": [1, 2, 2, 3, 4, 4, 4], "y": [2, 1, 1, 4, 3, 3, 3]}))
+    assert a.pearson[0, 1] == pytest.approx(b.pearson[0, 1])
+    assert a.fit is not None
+    assert b.fit is not None
+    assert a.fit.slope == pytest.approx(b.fit.slope)
+
+
+def test_spearman_of_monotone_curve() -> None:
+    x = list(np.arange(1.0, 21.0))
+    res = ex.correlation(_table({"x": x, "y": list(np.exp(np.array(x) / 3))}))
+    assert res.spearman[0, 1] == pytest.approx(1.0)
+    assert res.pearson[0, 1] < 0.95
+
+
+def test_log_power_law_and_dropped_rows() -> None:
+    x = np.arange(1.0, 21.0)
+    res = ex.correlation(_table({"x": list(x), "y": list(3 * x**2), "z": [0.0, *x[1:]]}),
+                         log=True)  # fmt: skip
+    assert res.spearman[0, 1] == pytest.approx(1.0)
+    assert res.pearson[0, 1] == pytest.approx(1.0)
+    assert res.nonpositive == 1
+    assert res.pairs[0, 2] == 19
+    assert res.fit is not None
+    # power law y = 3 x^2 is the line ln y = ln 3 + 2 ln x
+    assert res.fit.slope == pytest.approx(2.0)
+    assert res.fit.intercept == pytest.approx(math.log(3.0))
+
+
+def test_cli_stats_correl(tmp_path: Path) -> None:
+    rows = [f"H;{i};{i + 1};{'A' if i < 20 else 'B'};{i + 1};{2 * i + 3}" for i in range(40)]
+    f = _csv(tmp_path, ["hole;from;to;dom;au;cu", *rows])
+    out = io.StringIO()
+    code = cli.main(["stats-correl", str(f), "--columns", "au cu", "--domain", "dom", "--only",
+                     "B", "--table", str(tmp_path / "r.csv"), "--png", str(tmp_path / "r.png")],
+                    out=out)  # fmt: skip
+    assert code == 0
+    assert "cu = 1 + 2 x au" in out.getvalue()
+    assert "(20 pairs)" in out.getvalue()
+    assert (tmp_path / "r.png").stat().st_size > 1000

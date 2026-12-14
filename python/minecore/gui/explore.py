@@ -33,7 +33,10 @@ from minecore import contact as ct
 from minecore.gui.layout import fit_to_screen
 from minecore.gui.resource import _spin
 
-MODES = (("box", "Alanlara göre kutu grafiği ve istatistik"),)
+MODES = (
+    ("box", "Alanlara göre kutu grafiği ve istatistik"),
+    ("correl", "Korelasyon matrisi, dağılım grafiği, regresyon"),
+)
 
 
 def _combo() -> QComboBox:
@@ -86,6 +89,22 @@ class ExploreDialog(QDialog):
         bf.addRow("KV uyarı sınırı (0: yok)", self.cv_limit)
         left.addWidget(self.box_group)
 
+        self.corr_group = QGroupBox("Korelasyon ve regresyon")
+        cf = QFormLayout(self.corr_group)
+        self.columns = QLineEdit()
+        self.columns.setPlaceholderText(
+            "ör. AU_PPM CU_YÜZDE AG; regresyon: 2. sütun 1. sütuna göre"
+        )
+        self.corr_domain_col = _combo()
+        self.corr_only = _combo()
+        self.corr_only.setPlaceholderText("boş: tüm numuneler")
+        self.corr_log = QCheckBox("Logaritmik değerler")
+        cf.addRow("Sütunlar", self.columns)
+        cf.addRow("Alan sütunu", self.corr_domain_col)
+        cf.addRow("Yalnız bu alan", self.corr_only)
+        cf.addRow(self.corr_log)
+        left.addWidget(self.corr_group)
+
         run = QPushButton("Hesapla")
         run.clicked.connect(self.run)
         left.addWidget(run)
@@ -109,10 +128,10 @@ class ExploreDialog(QDialog):
         self._mode_changed()
 
     def _groups(self) -> dict[str, QGroupBox]:
-        return {"box": self.box_group}
+        return {"box": self.box_group, "correl": self.corr_group}
 
     def _combos(self) -> list[QComboBox]:
-        return [self.grade, self.domain_col]
+        return [self.grade, self.domain_col, self.corr_domain_col]
 
     def _mode_changed(self) -> None:
         for key, group in self._groups().items():
@@ -135,6 +154,17 @@ class ExploreDialog(QDialog):
             "unweighted": not self.weighted.isChecked(), "table": table,
             "png": str(self._png),
         }  # fmt: skip
+        if self.mode.currentData() == "correl":
+            if len(self.columns.text().split()) < 2:
+                raise ValueError("En az iki sütun yazın.")
+            only = self.corr_only.currentText().strip() or None
+            dcol = self.corr_domain_col.currentText().strip() or None
+            if only and not dcol:
+                raise ValueError("Alan seçmek için alan sütununu seçin.")
+            return "stats-correl", argparse.Namespace(
+                **common, columns=self.columns.text(), domain_col=dcol, domain=only,
+                log=self.corr_log.isChecked(),
+            )  # fmt: skip
         if not self.grade.currentText().strip():
             raise ValueError("Tenör sütununu seçin.")
         return "stats-domain", argparse.Namespace(

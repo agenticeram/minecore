@@ -256,6 +256,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "contact_analysis",
     ),
     ("KUTUGRAFIK", "Alanlara göre tenör istatistiği ve kutu grafiği, KV uyarısı", "domain_boxes"),
+    ("KORELASYON", "Korelasyon matrisi (Pearson, Spearman), dağılım, OLS / RMA", "correlation"),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
