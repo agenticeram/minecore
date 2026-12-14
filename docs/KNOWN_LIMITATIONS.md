@@ -813,3 +813,11 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   two-line fit on the upper half of the data, a candidate only.
 - `topcut --apply` caps every row of the file, also with `--only`.
 - Negative values used as below-detection codes are read as numbers.
+
+## Exploratory statistics (catalogue JK15)
+- Box plots and statistics read one CSV; the domain must be a column of
+  that file (no join with a separate lithology log here, unlike `contact`).
+- Kruskal-Wallis is unweighted (each sample counts once, whatever its
+  length).
+- No linked selection between a plot and the 3D view, and no polygonal or
+  nearest-neighbour declustering yet (cell declustering exists).

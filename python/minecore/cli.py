@@ -21,6 +21,7 @@ from minecore import (
     _core,
     cli_blastperf,
     cli_density,
+    cli_explore,
     cli_geotech,
     cli_gis,
     cli_grade,
@@ -184,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tre
     cli_qaqc.add_parsers(commands)
     cli_density.add_parsers(commands)
     cli_grade.add_parsers(commands)
+    cli_explore.add_parsers(commands)
     cli_geotech.add_parsers(commands)
     _add_run_parser(commands)
     return parser
@@ -419,6 +421,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_qaqc.HANDLERS,
         **cli_density.HANDLERS,
         **cli_grade.HANDLERS,
+        **cli_explore.HANDLERS,
         **cli_geotech.HANDLERS,
     }
     if args.command in handlers:
