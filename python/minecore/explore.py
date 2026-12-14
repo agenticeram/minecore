@@ -22,6 +22,17 @@ Domain comparison (box plots):
 - Kruskal-Wallis rank test across the domains (unweighted), as a check that
   the domains differ at all.
 
+Correlation and regression:
+
+- Pearson r, length weighted, on the rows where both columns have a value
+  (pairwise), and Spearman rho on ranks (unweighted), as matrices for any
+  number of columns, optionally of one domain and on log values (rows with
+  a value <= 0 are dropped from that pair and counted).
+- Regression of the second column on the first: weighted ordinary least
+  squares with the slope standard error, and the reduced major axis
+  (slope sign(r) s_y/s_x), which treats both variables as measured with
+  error, as for two elements of the same sample.
+
 Linked selection between a plot and the 3D view is not here; see
 KNOWN_LIMITATIONS.
 """
@@ -273,5 +284,189 @@ def plot_boxes(res: BoxResult, path: str | Path) -> None:
     ax.set_ylabel(res.grade)
     ax.set_title(f"{res.grade} by domain (whiskers {res.k:g} IQR, diamond = mean)", fontsize=9)
     ax.grid(True, axis="y", which="both", alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(str(path), dpi=110)
+
+
+# --- correlation and regression -------------------------------------------
+
+
+@dataclass
+class Fit:
+    """Regression of y on x: weighted OLS and reduced major axis (RMA)."""
+
+    n: int
+    r: float
+    r2: float
+    slope: float
+    intercept: float
+    slope_se: float
+    rma_slope: float
+    rma_intercept: float
+
+
+@dataclass
+class CorrResult:
+    names: list[str]
+    pearson: np.ndarray  # weighted, pairwise complete rows
+    spearman: np.ndarray  # unweighted ranks
+    pairs: np.ndarray  # rows used for each entry
+    log: bool
+    nonpositive: int  # rows dropped from the log transform
+    fit: Fit | None  # first column (x) against the second (y)
+    x: np.ndarray
+    y: np.ndarray
+
+
+def weighted_fit(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> Fit:
+    if x.size < 3:
+        raise ExploreError("regression needs at least 3 pairs")
+    mx, my = np.average(x, weights=w), np.average(y, weights=w)
+    sxx = float(np.sum(w * (x - mx) ** 2))
+    syy = float(np.sum(w * (y - my) ** 2))
+    sxy = float(np.sum(w * (x - mx) * (y - my)))
+    if sxx == 0:
+        raise ExploreError("x has no spread")
+    slope = sxy / sxx
+    icpt = float(my - slope * mx)
+    r = sxy / math.sqrt(sxx * syy) if syy > 0 else math.nan
+    # residual variance with n - 2 degrees of freedom, weights normalised to n
+    wn = w * x.size / w.sum()
+    res = y - (icpt + slope * x)
+    s2 = float(np.sum(wn * res**2)) / (x.size - 2)
+    se = math.sqrt(s2 / float(np.sum(wn * (x - mx) ** 2)))
+    rma = math.copysign(math.sqrt(syy / sxx), sxy) if sxy else math.nan
+    return Fit(int(x.size), r, r * r, slope, icpt, se, rma, float(my - rma * mx))
+
+
+def correlation(
+    table: Table,
+    columns: Sequence[str] | None = None,
+    *,
+    domain: str | None = None,
+    log: bool = False,
+) -> CorrResult:
+    names = list(columns) if columns else table.names
+    if len(names) < 2:
+        raise ExploreError("correlation needs at least two columns")
+    sel = np.ones(table.weights.size, dtype=bool)
+    if domain is not None:
+        sel &= table.domains == domain
+    w = table.weights[sel]
+    cols = []
+    for n in names:
+        key = next((k for k in table.names if k.lower() == n.lower()), None)
+        if key is None:
+            raise ExploreError(f"column {n!r} was not read")
+        cols.append(table.values[key][sel].astype(float))
+    data = np.vstack(cols)
+    nonpos = 0
+    if log:
+        bad = np.isfinite(data) & (data <= 0)
+        nonpos = int(bad.any(axis=0).sum())
+        data = np.where(data > 0, np.log(np.where(data > 0, data, 1.0)), np.nan)
+    m = len(names)
+    pear = np.full((m, m), math.nan)
+    spear = np.full((m, m), math.nan)
+    pairs = np.zeros((m, m), dtype=int)
+    for i in range(m):
+        for j in range(m):
+            ok = np.isfinite(data[i]) & np.isfinite(data[j])
+            pairs[i, j] = int(ok.sum())
+            if ok.sum() < 3:
+                continue
+            a, b, ww = data[i][ok], data[j][ok], w[ok]
+            ma, mb = np.average(a, weights=ww), np.average(b, weights=ww)
+            den = math.sqrt(float(np.sum(ww * (a - ma) ** 2) * np.sum(ww * (b - mb) ** 2)))
+            if den > 0:
+                pear[i, j] = float(np.sum(ww * (a - ma) * (b - mb))) / den
+                spear[i, j] = float(stats.spearmanr(a, b).statistic)
+    ok = np.isfinite(data[0]) & np.isfinite(data[1])
+    fit = weighted_fit(data[0][ok], data[1][ok], w[ok]) if ok.sum() >= 3 else None
+    return CorrResult(
+        [next(k for k in table.names if k.lower() == n.lower()) for n in names],
+        pear, spear, pairs, log, nonpos, fit, data[0][ok], data[1][ok],
+    )  # fmt: skip
+
+
+def corr_report(table: Table, res: CorrResult, domain: str | None = None) -> list[str]:
+    width = max(8, *(len(n) for n in res.names))
+    lines = [
+        f"rows: {table.rows_total}, bad from/to {table.bad_length}"
+        + (f", domain {domain}" if domain else "")
+        + f"; {'length weighted' if table.weighted else 'unweighted'}"
+        + (
+            f"; log values, {res.nonpositive} rows with a value <= 0 dropped there"
+            if res.log
+            else ""
+        ),
+    ]
+    for title, mat in (("Pearson r (weighted)", res.pearson), ("Spearman rho", res.spearman)):
+        lines += ["", title, " " * (width + 2) + "".join(f"{n:>{width + 1}}" for n in res.names)]
+        for i, n in enumerate(res.names):
+            lines.append(f"  {n:>{width}}" + "".join(f"{_f(x, 3):>{width + 1}}" for x in mat[i]))
+    if res.fit:
+        f = res.fit
+        x, y = res.names[0], res.names[1]
+        if res.log:
+            x, y = f"ln {x}", f"ln {y}"
+        lines += [
+            "",
+            f"regression {y} on {x} ({f.n} pairs): r = {_f(f.r, 4)}, R2 = {_f(f.r2, 4)}",
+            f"  OLS: {y} = {_f(f.intercept, 6)} + {_f(f.slope, 6)} x {x} (SE slope {_f(f.slope_se, 3)})",  # noqa: E501
+            f"  RMA: {y} = {_f(f.rma_intercept, 6)} + {_f(f.rma_slope, 6)} x {x}",
+        ]
+    return lines
+
+
+def write_corr(res: CorrResult, path: str | Path) -> None:
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["x", "y", "pairs", "pearson", "spearman"])
+        for i, a in enumerate(res.names):
+            for j, b in enumerate(res.names):
+                if j > i:
+                    w.writerow([a, b, res.pairs[i, j], f"{res.pearson[i, j]:.6g}",
+                                f"{res.spearman[i, j]:.6g}"])  # fmt: skip
+        if res.fit:
+            ft = res.fit
+            w.writerow([])
+            w.writerow(["fit", "slope", "intercept", "slope_se", "r2"])
+            w.writerow(["ols", f"{ft.slope:.8g}", f"{ft.intercept:.8g}", f"{ft.slope_se:.6g}",
+                        f"{ft.r2:.6g}"])  # fmt: skip
+            w.writerow(["rma", f"{ft.rma_slope:.8g}", f"{ft.rma_intercept:.8g}", "", ""])
+
+
+def plot_corr(res: CorrResult, path: str | Path) -> None:
+    import matplotlib  # noqa: PLC0415 - heavy import
+
+    matplotlib.use("Agg", force=False)
+    from matplotlib.figure import Figure  # noqa: PLC0415
+
+    fig = Figure(figsize=(8, 11))
+    ax = fig.add_subplot(2, 1, 1)
+    xl, yl = res.names[0], res.names[1]
+    if res.log:
+        xl, yl = f"ln {xl}", f"ln {yl}"
+    ax.plot(res.x, res.y, ".", ms=3, alpha=0.6)
+    if res.fit and res.x.size:
+        xs = np.array([res.x.min(), res.x.max()])
+        ax.plot(xs, res.fit.intercept + res.fit.slope * xs, "r-", lw=1, label="OLS")
+        ax.plot(xs, res.fit.rma_intercept + res.fit.rma_slope * xs, "g--", lw=1, label="RMA")
+        ax.legend(fontsize=8)
+        ax.set_title(f"{yl} vs {xl}: r = {_f(res.fit.r, 3)}, n = {res.fit.n}", fontsize=9)
+    ax.set_xlabel(xl)
+    ax.set_ylabel(yl)
+    ax.grid(True, alpha=0.3)
+    ax = fig.add_subplot(2, 1, 2)
+    im = ax.imshow(res.pearson, vmin=-1, vmax=1, cmap="RdBu_r")
+    m = len(res.names)
+    ax.set_xticks(range(m), res.names, rotation=45, fontsize=8)
+    ax.set_yticks(range(m), res.names, fontsize=8)
+    for i in range(m):
+        for j in range(m):
+            ax.text(j, i, _f(res.pearson[i, j], 2), ha="center", va="center", fontsize=7)
+    fig.colorbar(im, ax=ax, shrink=0.8)
+    ax.set_title("Pearson correlation matrix", fontsize=9)
     fig.tight_layout()
     fig.savefig(str(path), dpi=110)

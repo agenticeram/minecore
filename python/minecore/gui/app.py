@@ -415,6 +415,7 @@ class MainWindow(QMainWindow):
         action(bm, "Üst kesme seçimi: decile (Parrish), kümülatif CV, kırılma...", self.top_cut)
         action(bm, "Kontak analizi: sert / yumuşak alan sınırı...", self.contact_analysis)
         action(bm, "Keşifsel istatistik: alanlara göre kutu grafiği...", self.domain_boxes)
+        action(bm, "Keşifsel istatistik: korelasyon ve regresyon...", self.correlation)
         action(bm, "Variogram analizi...", self.variogram)
         action(bm, "Tenör kestirimi (NN / IDW / Kriging)...", self.estimate)
         action(bm, "Kestirim doğrulama (swath, çapraz doğrulama)...", self.validate_estimate)
@@ -1710,6 +1711,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.explore import ExploreDialog  # noqa: PLC0415
 
         ExploreDialog(self, "box").exec()
+
+    def correlation(self) -> None:
+        from minecore.gui.explore import ExploreDialog  # noqa: PLC0415
+
+        ExploreDialog(self, "correl").exec()
 
     def density(self) -> None:
         from minecore.gui.density import DensityDialog  # noqa: PLC0415
