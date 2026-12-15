@@ -31,6 +31,12 @@ the Aitchison variation matrix var(ln x_i / x_j) shows which elements
 move together (small value = proportional), and the total variance is
 sum T / 2D.
 
+Principal component analysis of clr values (the default, covariance), of
+log values or of standardised log values (correlation), by SVD: eigenvalues
+and explained variance, loadings, sample scores, biplot and scree plot.
+Element associations (e.g. a Cu-Au-Mo porphyry signature against a
+lithological Al-Ti-Zr axis) read from the loadings.
+
 Every k and percentile is a user input. A flag file marks each sample with
 the methods it exceeds per element and, for the chosen method, 1/0.
 """
@@ -384,5 +390,143 @@ def plot_variation(res: LogRatio, path: str | Path) -> None:
                     color="w")  # fmt: skip
     fig.colorbar(im, ax=ax, shrink=0.8)
     ax.set_title(f"variation matrix, total variance {res.total_variance:.3g}", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(str(path), dpi=110)
+
+
+# --- principal component analysis -------------------------------------------
+
+BASES = ("clr", "log", "logstd")
+
+
+@dataclass
+class Pca:
+    basis: str
+    parts: list[str]
+    n: int
+    eigenvalues: np.ndarray
+    explained: np.ndarray  # fraction of the total variance
+    loadings: np.ndarray  # parts x components (unit eigenvectors)
+    scores: np.ndarray  # rows x components, NaN for incomplete rows
+    complete: np.ndarray
+
+
+def pca(table: GeoTable, fraction: float, basis: str = "clr") -> Pca:
+    """PCA of clr values (covariance; the robust choice for compositions), of
+    log values (covariance) or of standardised log values (correlation).
+
+    Computed by singular value decomposition of the centred matrix;
+    eigenvalue = s^2 / (n - 1). Each component's sign is fixed so that its
+    largest loading is positive."""
+    if basis not in BASES:
+        raise GeochemError(f"basis must be one of {', '.join(BASES)}")
+    if basis == "clr":
+        lr = log_ratio(table, fraction, "clr")
+        complete, data = lr.complete, lr.values[lr.complete]
+    else:
+        x = substituted(table, fraction)
+        complete = np.all(np.isfinite(x) & (x > 0), axis=1)
+        if complete.sum() < 3:
+            raise GeochemError("fewer than 3 samples have every element above zero")
+        data = np.log(x[complete])
+    if data.shape[1] < 2:
+        raise GeochemError("PCA needs at least two elements")
+    centred = data - data.mean(axis=0)
+    if basis == "logstd":
+        sd = centred.std(axis=0, ddof=1)
+        if np.any(sd == 0):
+            raise GeochemError("an element has no spread")
+        centred = centred / sd
+    n = centred.shape[0]
+    u, s, vt = np.linalg.svd(centred, full_matrices=False)
+    eig = s**2 / (n - 1)
+    load = vt.T.copy()
+    sc = u * s
+    for k in range(load.shape[1]):
+        if load[np.argmax(np.abs(load[:, k])), k] < 0:
+            load[:, k] *= -1
+            sc[:, k] *= -1
+    scores = np.full((table.values.shape[0], load.shape[1]), math.nan)
+    scores[complete] = sc
+    total = float(eig.sum())
+    return Pca(basis, table.names, n, eig, eig / total if total else eig, load, scores, complete)
+
+
+def pca_report(table: GeoTable, res: Pca, fraction: float) -> list[str]:
+    k = len(res.eigenvalues)
+    w = max(9, *(len(p) for p in res.parts))
+    basis = {"clr": "clr values, covariance", "log": "log values, covariance",
+             "logstd": "standardised log values, correlation"}[res.basis]  # fmt: skip
+    lines = [
+        f"samples: {table.values.shape[0]}, used (every element > 0): {res.n}; "
+        f"below detection replaced by {fraction:g} x DL; PCA of {basis}",
+        "",
+        f"  {'PC':>4} {'eigenvalue':>12} {'%':>8} {'cum %':>8}",
+    ]
+    cum = 0.0
+    for i in range(k):
+        cum += res.explained[i]
+        lines.append(f"  {i + 1:>4} {_f(res.eigenvalues[i], 5):>12} "
+                     f"{100 * res.explained[i]:8.2f} {100 * cum:8.2f}")  # fmt: skip
+    if res.basis == "clr":
+        lines.append("  (the last clr component has eigenvalue ~0: clr values sum to zero)")
+    lines += ["", "loadings", " " * (w + 2) + "".join(f"{'PC' + str(i + 1):>8}" for i in range(k))]
+    for j, p in enumerate(res.parts):
+        lines.append(f"  {p:>{w}}" + "".join(f"{res.loadings[j, i]:8.3f}" for i in range(k)))
+    return lines
+
+
+def write_pca(table: GeoTable, res: Pca, path: str | Path, components: int | None = None) -> None:
+    k = min(components or len(res.eigenvalues), len(res.eigenvalues))
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow([*table.head, *(f"PC{i + 1}" for i in range(k))])
+        for i, r in enumerate(table.rows):
+            w.writerow([*r, *(f"{v:.6g}" if math.isfinite(v) else "" for v in res.scores[i, :k])])
+
+
+def write_loadings(res: Pca, path: str | Path) -> None:
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        k = len(res.eigenvalues)
+        w.writerow(["", *(f"PC{i + 1}" for i in range(k))])
+        w.writerow(["eigenvalue", *(f"{v:.6g}" for v in res.eigenvalues)])
+        w.writerow(["explained", *(f"{v:.6g}" for v in res.explained)])
+        for j, p in enumerate(res.parts):
+            w.writerow([p, *(f"{v:.6g}" for v in res.loadings[j])])
+
+
+def plot_pca(res: Pca, path: str | Path) -> None:
+    import matplotlib  # noqa: PLC0415 - heavy import
+
+    matplotlib.use("Agg", force=False)
+    from matplotlib.figure import Figure  # noqa: PLC0415
+
+    fig = Figure(figsize=(8, 11))
+    ax = fig.add_subplot(2, 1, 1)
+    sc = res.scores[res.complete]
+    ax.plot(sc[:, 0], sc[:, 1], ".", ms=3, alpha=0.5, color="grey")
+    # loadings scaled to the score cloud (form biplot)
+    scale = (
+        0.9 * float(np.abs(sc[:, :2]).max()) / max(float(np.abs(res.loadings[:, :2]).max()), 1e-12)
+    )
+    for j, p in enumerate(res.parts):
+        lx, ly = scale * res.loadings[j, 0], scale * res.loadings[j, 1]
+        ax.annotate("", (lx, ly), (0, 0), arrowprops={"arrowstyle": "->", "color": "C3"})
+        ax.text(lx, ly, p, fontsize=8, color="C3")
+    ax.axhline(0, color="k", lw=0.5)
+    ax.axvline(0, color="k", lw=0.5)
+    ax.set_xlabel(f"PC1 ({100 * res.explained[0]:.1f} %)")
+    ax.set_ylabel(f"PC2 ({100 * res.explained[1]:.1f} %)")
+    ax.set_title(f"biplot ({res.basis})", fontsize=9)
+    ax.grid(True, alpha=0.3)
+    ax = fig.add_subplot(2, 1, 2)
+    k = len(res.eigenvalues)
+    ax.bar(range(1, k + 1), 100 * res.explained)
+    ax.plot(range(1, k + 1), 100 * np.cumsum(res.explained), "o-", color="C1")
+    ax.set_xlabel("component")
+    ax.set_ylabel("% of variance (bars), cumulative (line)")
+    ax.set_title("scree plot", fontsize=9)
+    ax.grid(True, alpha=0.3)
     fig.tight_layout()
     fig.savefig(str(path), dpi=110)

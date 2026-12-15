@@ -1,11 +1,14 @@
 """``minecore geochem-threshold``: anomaly thresholds per element (JK16).
 ``minecore geochem-logratio``: clr / alr log-ratios and the variation matrix.
+``minecore geochem-pca``: principal components, loadings, scores, biplot.
 
 minecore geochem-threshold soils.csv --elements "AU_PPB CU_PPM AS_PPM"
     --sd-k 2 --tukey-k 1.5 --mad-k 3 --percentiles "95 98" --dl-fraction 0.5
     --flags flagged.csv --method med+3MAD --table t.csv --png t.png
 minecore geochem-logratio soils.csv --elements "CU ZN PB AS" --transform clr
     --out clr.csv --table variation.csv --png variation.png
+minecore geochem-pca soils.csv --elements "CU ZN PB AS MO" --basis clr
+    --components 3 --out scores.csv --table loadings.csv --png biplot.png
 """
 
 from __future__ import annotations
@@ -44,6 +47,12 @@ def add_parsers(commands: Any) -> None:
     lr.add_argument("--transform", choices=("clr", "alr"), default="clr")
     lr.add_argument("--ref", help="reference element for alr")
     lr.add_argument("--out", help="copy of the samples with the log-ratio columns")
+    pc = commands.add_parser("geochem-pca", help="principal components of a multi-element set")
+    _source(pc)
+    pc.add_argument("--basis", choices=gc.BASES, default="clr",
+                    help="clr (default), log (covariance) or logstd (correlation)")  # fmt: skip
+    pc.add_argument("--components", type=int, help="score columns to write (default all)")
+    pc.add_argument("--out", help="copy of the samples with PC scores")
 
 
 def _write(out: TextIO, *paths: str | None) -> None:
@@ -86,4 +95,23 @@ def logratio_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
-HANDLERS = {"geochem-threshold": threshold_command, "geochem-logratio": logratio_command}
+def pca_command(args: argparse.Namespace, out: TextIO) -> int:
+    table = gc.read_geochem(args.samples, _names(args.elements), negative_bdl=args.negative_bdl)
+    res = gc.pca(table, args.dl_fraction, args.basis)
+    for line in gc.pca_report(table, res, args.dl_fraction):
+        out.write(line + "\n")
+    if args.out:
+        gc.write_pca(table, res, args.out, args.components)
+    if args.table:
+        gc.write_loadings(res, args.table)
+    if args.png:
+        gc.plot_pca(res, args.png)
+    _write(out, args.out, args.table, args.png)
+    return 0
+
+
+HANDLERS = {
+    "geochem-threshold": threshold_command,
+    "geochem-logratio": logratio_command,
+    "geochem-pca": pca_command,
+}

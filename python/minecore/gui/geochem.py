@@ -37,6 +37,7 @@ from minecore.gui.resource import _spin
 MODES = (
     ("threshold", "Anomali eşikleri (element başına)"),
     ("logratio", "Log-oran dönüşümü (clr, alr) ve varyasyon matrisi"),
+    ("pca", "Temel bileşen analizi (PCA), biplot"),
 )
 
 
@@ -105,6 +106,21 @@ class GeochemDialog(QDialog):
         lf.addRow(save_lr)
         left.addWidget(self.lr_group)
 
+        self.pca_group = QGroupBox("Temel bileşen analizi")
+        pf = QFormLayout(self.pca_group)
+        self.basis = QComboBox()
+        self.basis.addItem("clr değerleri (kovaryans)", "clr")
+        self.basis.addItem("log değerleri (kovaryans)", "log")
+        self.basis.addItem("standart log değerleri (korelasyon)", "logstd")
+        self.components = _spin(0, 0, 50, 1, 0)
+        self.components.setToolTip("Kaydedilecek skor sütunu sayısı. 0: hepsi")
+        pf.addRow("Veri", self.basis)
+        pf.addRow("Skor sütunu (0: hepsi)", self.components)
+        save_pc = QPushButton("Skorlarla CSV kaydet...")
+        save_pc.clicked.connect(self._save_scores)
+        pf.addRow(save_pc)
+        left.addWidget(self.pca_group)
+
         run = QPushButton("Hesapla")
         run.clicked.connect(self.run)
         left.addWidget(run)
@@ -128,7 +144,7 @@ class GeochemDialog(QDialog):
         self._mode_changed()
 
     def _groups(self) -> dict[str, QGroupBox]:
-        return {"threshold": self.th_group, "logratio": self.lr_group}
+        return {"threshold": self.th_group, "logratio": self.lr_group, "pca": self.pca_group}
 
     def _mode_changed(self) -> None:
         for key, group in self._groups().items():
@@ -151,6 +167,11 @@ class GeochemDialog(QDialog):
             "negative_bdl": self.negative_bdl.isChecked(), "table": table,
             "png": str(self._png),
         }  # fmt: skip
+        if self.mode.currentData() == "pca":
+            return "geochem-pca", argparse.Namespace(
+                **common, basis=self.basis.currentData(),
+                components=int(self.components.value()) or None, out=flags,
+            )  # fmt: skip
         if self.mode.currentData() == "logratio":
             return "geochem-logratio", argparse.Namespace(
                 **common, transform=self.transform.currentData(),
@@ -190,5 +211,10 @@ class GeochemDialog(QDialog):
 
     def _save_logratio(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Log-oran", "log_oran.csv", "CSV (*.csv)")
+        if path:
+            self.run(None, path)
+
+    def _save_scores(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Skorlar", "pca_skor.csv", "CSV (*.csv)")
         if path:
             self.run(None, path)

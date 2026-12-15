@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-12-14 (architect, daily PR run, JK15 in three PRs).
+Updated: 2026-12-15 (architect, daily PR run, JK16 in three PRs).
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,7 +14,18 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-14 (latest): exploratory statistics, catalogue JK15, as three
+- 2026-12-15 (latest): exploration geochemistry, catalogue JK16, three
+  PRs from the daily run. `minecore.geochem`: multi-element CSV, `<DL`
+  and optional `-DL` codes replaced by a user DL fraction; per-element
+  thresholds on logs (mean + k SD, Tukey Q3 + k IQR, median + k MAD,
+  percentiles; every k a user input) with a flag file; clr/alr
+  log-ratios with the Aitchison variation matrix; PCA by SVD on clr
+  (default), log or standardised log, scores/loadings CSV, biplot and
+  scree. CLI `geochem-threshold`, `geochem-logratio`, `geochem-pca`; menu
+  Sondaj > "Jeokimya: ..." (`gui/geochem.py`), command words ANOMALI,
+  LOGORAN, PCA. Next: JK26 clustering (k-means/GMM on clr scores, compare
+  with the lithology log), then JK28/JK29 variogram and kriging gaps.
+- 2026-12-14: exploratory statistics, catalogue JK15, as three
   PRs from the daily scheduled run (2-4 genuine PRs per day, owner's
   request). `minecore.explore`: weighted Hazen quantiles; box plots by
   domain (user whisker factor, log box, user CV limit flag,

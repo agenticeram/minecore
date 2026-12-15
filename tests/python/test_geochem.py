@@ -124,3 +124,50 @@ def test_incomplete_rows_left_out(tmp_path: Path) -> None:
     assert lines[2] == "2,,3,,"
     assert lines[5].startswith("5,<1,4,")  # <1 -> 0.5, kept
     assert float(lines[1].split(",")[3]) == pytest.approx(-0.5 * math.log(2), rel=1e-5)
+
+
+def test_pca_matches_covariance_eigen_decomposition() -> None:
+    rng = np.random.default_rng(4)
+    z = rng.normal(size=(300, 3)) @ np.array([[2.0, 0.5, 0.0], [0.0, 1.0, 0.3], [0.0, 0.0, 0.4]])
+    x = np.exp(z)
+    res = gc.pca(_table(x, ["a", "b", "c"]), 0.5, "log")
+    ev, vec = np.linalg.eigh(np.cov(z.T))
+    order = np.argsort(ev)[::-1]
+    assert res.eigenvalues == pytest.approx(ev[order])
+    for k in range(3):  # same axes up to sign
+        assert abs(float(res.loadings[:, k] @ vec[:, order[k]])) == pytest.approx(1.0)
+    assert res.explained.sum() == pytest.approx(1.0)
+    # scores are the centred data projected on the loadings
+    assert res.scores == pytest.approx((z - z.mean(axis=0)) @ res.loadings)
+
+
+def test_clr_pca_total_variance_and_null_component() -> None:
+    rng = np.random.default_rng(6)
+    x = rng.lognormal(0, 1, (80, 4))
+    t = _table(x, ["a", "b", "c", "d"])
+    res = gc.pca(t, 0.5)
+    assert res.eigenvalues.sum() == pytest.approx(gc.log_ratio(t, 0.5).total_variance)
+    assert res.eigenvalues[-1] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_correlation_pca_of_two_identical_elements() -> None:
+    rng = np.random.default_rng(8)
+    a = rng.lognormal(0, 1, 50)
+    res = gc.pca(_table(np.column_stack([a, a**3]), ["a", "b"]), 0.5, "logstd")
+    assert res.eigenvalues == pytest.approx([2.0, 0.0], abs=1e-12)
+    assert res.loadings[:, 0] == pytest.approx([math.sqrt(0.5)] * 2)
+
+
+def test_cli_pca(tmp_path: Path) -> None:
+    rng = np.random.default_rng(9)
+    x = rng.lognormal(0, 1, (30, 3))
+    rows = [f"S{i};" + ";".join(f"{v:.5f}".replace(".", ",") for v in r) for i, r in enumerate(x)]
+    f = _csv(tmp_path, ["id;cu;zn;pb", *rows])
+    out = io.StringIO()
+    code = cli.main(["geochem-pca", str(f), "--elements", "cu zn pb", "--components", "2",
+                     "--out", str(tmp_path / "s.csv"), "--table", str(tmp_path / "l.csv"),
+                     "--png", str(tmp_path / "b.png")], out=out)  # fmt: skip
+    assert code == 0
+    assert "loadings" in out.getvalue()
+    assert (tmp_path / "s.csv").read_text().splitlines()[0] == "id,cu,zn,pb,PC1,PC2"
+    assert (tmp_path / "b.png").stat().st_size > 1000

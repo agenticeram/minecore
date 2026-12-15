@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "current_milestone": "P1",
   "milestones": [
     {
@@ -366,6 +366,10 @@
     {
       "id": "JK15",
       "state": "SUBMITTED: exploratory statistics by domain (weighted Hazen quantiles, Tukey/log box plots, CV flag, Kruskal-Wallis), correlation matrix with OLS/RMA regression, QQ/PP plots with two-sample KS; three PRs, 2026-12-14"
+    },
+    {
+      "id": "JK16",
+      "state": "SUBMITTED: exploration geochemistry (<DL handling, log-scale anomaly thresholds mean+kSD/Tukey/MAD/percentile with flags, clr/alr log-ratios and variation matrix, PCA on clr/log/standardised log with biplot); three PRs, 2026-12-15"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"
