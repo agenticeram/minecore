@@ -821,3 +821,9 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   length).
 - No linked selection between a plot and the 3D view, and no polygonal or
   nearest-neighbour declustering yet (cell declustering exists).
+
+## Exploration geochemistry (catalogue JK16)
+- Values below detection are replaced by a user fraction of the detection
+  limit; no robust ROS or EM imputation for censored data.
+- Anomaly thresholds are univariate and global: no regression on
+  catchment or lithology (no residual anomalies), no spatial context.

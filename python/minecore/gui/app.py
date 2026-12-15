@@ -408,6 +408,7 @@ class MainWindow(QMainWindow):
         action(drill, "QA/QC: duplikat kesinliği (HARD, Thompson-Howarth)...", self.qaqc_dup)
         action(drill, "QA/QC: hakem laboratuvar yanlılığı...", self.qaqc_umpire)
         action(drill, "Yoğunluk: ölçüm, istatistik, blok modele atama...", self.density)
+        action(drill, "Jeokimya: anomali eşikleri (log SD, Tukey, MAD)...", self.geochem_threshold)
         bm = self.menuBar().addMenu("&Blok Modeli")
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)
@@ -1722,6 +1723,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.explore import ExploreDialog  # noqa: PLC0415
 
         ExploreDialog(self, "qq").exec()
+
+    def geochem_threshold(self) -> None:
+        from minecore.gui.geochem import GeochemDialog  # noqa: PLC0415
+
+        GeochemDialog(self, "threshold").exec()
 
     def density(self) -> None:
         from minecore.gui.density import DensityDialog  # noqa: PLC0415
