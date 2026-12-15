@@ -255,6 +255,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "Kontak analizi: kontağa uzaklığa göre tenör, sert / yumuşak sınır",
         "contact_analysis",
     ),
+    ("KNA", "Kriging komşuluk analizi: test bloklarında KE, SoR, negatif ağırlık", "kna"),
     ("KUTUGRAFIK", "Alanlara göre tenör istatistiği ve kutu grafiği, KV uyarısı", "domain_boxes"),
     ("KORELASYON", "Korelasyon matrisi (Pearson, Spearman), dağılım, OLS / RMA", "correlation"),
     ("QQGRAFIK", "QQ ve PP grafiği: iki alan / iki dosya, Kolmogorov-Smirnov", "qq_plot"),

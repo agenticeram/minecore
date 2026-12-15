@@ -370,6 +370,10 @@
     {
       "id": "JK16",
       "state": "SUBMITTED: exploration geochemistry (<DL handling, log-scale anomaly thresholds mean+kSD/Tukey/MAD/percentile with flags, clr/alr log-ratios and variation matrix, PCA on clr/log/standardised log with biplot); three PRs, 2026-12-15"
+    },
+    {
+      "id": "JK30",
+      "state": "SUBMITTED: kriging neighbourhood analysis on test blocks (OK/SK, KE, SoR, kriging variance, Lagrange mu, negative weights, SK mean weight) over max samples x search factor x block size, optional user KE/SoR targets, weights CSV, charts; numpy solver checked against the Rust engine, 2026-12-15"
     }
   ],
   "roadmap_note": "M3-M12 replaced by phases P1-P14 (ADR-0011, docs/ROADMAP.md)"
