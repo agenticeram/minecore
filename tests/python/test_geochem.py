@@ -82,3 +82,45 @@ def test_cli_threshold_and_flags(tmp_path: Path) -> None:
     last = (tmp_path / "fl.csv").read_text().splitlines()[-1]
     assert last == "S30,500,med+3MAD P90,1"
     assert (tmp_path / "t.png").stat().st_size > 1000
+
+
+def _table(x: np.ndarray, names: list[str]) -> gc.GeoTable:
+    rows = [[f"{v:g}" for v in r] for r in x]
+    return gc.GeoTable(names, x, np.zeros(x.shape, bool), names, rows)
+
+
+def test_clr_sums_to_zero_and_ignores_closure() -> None:
+    rng = np.random.default_rng(1)
+    x = rng.lognormal(0, 1, (50, 4))
+    a = gc.log_ratio(_table(x, ["a", "b", "c", "d"]), 0.5)
+    b = gc.log_ratio(_table(x * rng.uniform(1, 100, (50, 1)), ["a", "b", "c", "d"]), 0.5)
+    assert a.values.sum(axis=1) == pytest.approx(np.zeros(50), abs=1e-12)
+    assert a.values == pytest.approx(b.values)  # scaling a sample changes nothing
+    # total variance = trace of the clr covariance
+    assert a.total_variance == pytest.approx(np.trace(np.cov(a.values.T)))
+
+
+def test_variation_of_proportional_parts_and_alr() -> None:
+    rng = np.random.default_rng(2)
+    cu = rng.lognormal(3, 1, 40)
+    x = np.column_stack([cu, 0.1 * cu, rng.lognormal(2, 0.5, 40)])
+    res = gc.log_ratio(_table(x, ["cu", "ag", "zn"]), 0.5, "alr", "ZN")
+    assert res.variation[0, 1] == pytest.approx(0.0, abs=1e-20)
+    assert res.variation[0, 2] == pytest.approx(np.var(np.log(x[:, 0] / x[:, 2]), ddof=1))
+    assert res.names == ["alr_cu_zn", "alr_ag_zn"]
+    assert res.values[:, 0] - res.values[:, 1] == pytest.approx(np.full(40, math.log(10)))
+
+
+def test_incomplete_rows_left_out(tmp_path: Path) -> None:
+    f = _csv(tmp_path, ["id;a;b", "1;1;2", "2;;3", "3;2;0", "4;3;1", "5;<1;4", "6;5;5"])
+    out = io.StringIO()
+    png = str(tmp_path / "v.png")
+    code = cli.main(["geochem-logratio", str(f), "--elements", "a b", "--out",
+                     str(tmp_path / "c.csv"), "--png", png], out=out)  # fmt: skip
+    assert code == 0
+    assert "complete (every element > 0): 4" in out.getvalue()
+    lines = (tmp_path / "c.csv").read_text().splitlines()
+    assert lines[0] == "id,a,b,clr_a,clr_b"
+    assert lines[2] == "2,,3,,"
+    assert lines[5].startswith("5,<1,4,")  # <1 -> 0.5, kept
+    assert float(lines[1].split(",")[3]) == pytest.approx(-0.5 * math.log(2), rel=1e-5)

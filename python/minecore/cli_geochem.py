@@ -1,8 +1,11 @@
 """``minecore geochem-threshold``: anomaly thresholds per element (JK16).
+``minecore geochem-logratio``: clr / alr log-ratios and the variation matrix.
 
 minecore geochem-threshold soils.csv --elements "AU_PPB CU_PPM AS_PPM"
     --sd-k 2 --tukey-k 1.5 --mad-k 3 --percentiles "95 98" --dl-fraction 0.5
     --flags flagged.csv --method med+3MAD --table t.csv --png t.png
+minecore geochem-logratio soils.csv --elements "CU ZN PB AS" --transform clr
+    --out clr.csv --table variation.csv --png variation.png
 """
 
 from __future__ import annotations
@@ -36,6 +39,11 @@ def add_parsers(commands: Any) -> None:
     t.add_argument("--percentiles", help="percentile thresholds, e.g. '95 98'")
     t.add_argument("--flags", help="copy of the samples with anomaly flags")
     t.add_argument("--method", help="method for the 1/0 flag (label as printed)")
+    lr = commands.add_parser("geochem-logratio", help="clr / alr log-ratios, variation matrix")
+    _source(lr)
+    lr.add_argument("--transform", choices=("clr", "alr"), default="clr")
+    lr.add_argument("--ref", help="reference element for alr")
+    lr.add_argument("--out", help="copy of the samples with the log-ratio columns")
 
 
 def _write(out: TextIO, *paths: str | None) -> None:
@@ -63,4 +71,19 @@ def threshold_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
-HANDLERS = {"geochem-threshold": threshold_command}
+def logratio_command(args: argparse.Namespace, out: TextIO) -> int:
+    table = gc.read_geochem(args.samples, _names(args.elements), negative_bdl=args.negative_bdl)
+    res = gc.log_ratio(table, args.dl_fraction, args.transform, args.ref)
+    for line in gc.logratio_report(table, res, args.dl_fraction):
+        out.write(line + "\n")
+    if args.out:
+        gc.write_logratio(table, res, args.out)
+    if args.table:
+        gc.write_variation(res, args.table)
+    if args.png:
+        gc.plot_variation(res, args.png)
+    _write(out, args.out, args.table, args.png)
+    return 0
+
+
+HANDLERS = {"geochem-threshold": threshold_command, "geochem-logratio": logratio_command}

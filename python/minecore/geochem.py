@@ -23,6 +23,14 @@ back-transformed to the original unit:
   of a normal population (robust: outliers do not inflate it);
 - user percentiles.
 
+Log-ratio transforms: a multi-element analysis is a composition (parts of
+a whole), so element correlations on raw values are partly spurious. The
+centred log-ratio clr_i = ln x_i - mean_j ln x_j and the additive
+log-ratio alr_i = ln(x_i / x_ref) open the data for ordinary statistics;
+the Aitchison variation matrix var(ln x_i / x_j) shows which elements
+move together (small value = proportional), and the total variance is
+sum T / 2D.
+
 Every k and percentile is a user input. A flag file marks each sample with
 the methods it exceeds per element and, for the chosen method, 1/0.
 """
@@ -256,5 +264,125 @@ def plot_thresholds(table: GeoTable, res: list[ElementThresholds], fraction: flo
         if j == m - 1:
             ax.set_xlabel("normal score")
     fig.suptitle("log-probability plots with anomaly thresholds", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(str(path), dpi=110)
+
+
+# --- log-ratio transforms (compositional data) ------------------------------
+
+
+@dataclass
+class LogRatio:
+    transform: str  # clr or alr
+    names: list[str]  # output column names
+    values: np.ndarray  # n x k, NaN for rows not complete
+    complete: np.ndarray  # rows with every part > 0
+    variation: np.ndarray  # D x D, var(ln x_i / x_j)
+    total_variance: float  # sum(T) / (2 D)
+    parts: list[str]
+
+
+def variation_matrix(logs: np.ndarray) -> np.ndarray:
+    """Aitchison variation matrix T_ij = var(ln x_i - ln x_j), sample variance."""
+    d = logs.shape[1]
+    t = np.zeros((d, d))
+    for i in range(d):
+        for j in range(i + 1, d):
+            t[i, j] = t[j, i] = float(np.var(logs[:, i] - logs[:, j], ddof=1))
+    return t
+
+
+def log_ratio(table: GeoTable, fraction: float, transform: str = "clr",
+              ref: str | None = None) -> LogRatio:  # fmt: skip
+    """clr (centred) or alr (additive, against ``ref``) log-ratios of the parts.
+
+    Rows with a missing or non-positive part are left out (NaN). Parts in
+    different units only shift each log-ratio column by a constant, which
+    changes no variance, correlation or principal component."""
+    x = substituted(table, fraction)
+    complete = np.all(np.isfinite(x) & (x > 0), axis=1)
+    if complete.sum() < 3:
+        raise GeochemError("fewer than 3 samples have every element above zero")
+    if len(table.names) < 2:
+        raise GeochemError("log-ratios need at least two elements")
+    logs = np.log(np.where(complete[:, None], x, 1.0))
+    out = np.full((x.shape[0], x.shape[1]), math.nan)
+    if transform == "clr":
+        out[complete] = logs[complete] - logs[complete].mean(axis=1, keepdims=True)
+        names = [f"clr_{n}" for n in table.names]
+    elif transform == "alr":
+        if not ref:
+            raise GeochemError("alr needs a reference element")
+        low = [n.lower() for n in table.names]
+        if ref.lower() not in low:
+            raise GeochemError(f"reference {ref!r} is not one of the elements")
+        r = low.index(ref.lower())
+        keep = [j for j in range(x.shape[1]) if j != r]
+        out = np.full((x.shape[0], len(keep)), math.nan)
+        out[complete] = logs[complete][:, keep] - logs[complete][:, [r]]
+        names = [f"alr_{table.names[j]}_{table.names[r]}" for j in keep]
+    else:
+        raise GeochemError("transform must be clr or alr")
+    t = variation_matrix(logs[complete])
+    d = x.shape[1]
+    return LogRatio(transform, names, out, complete, t, float(t.sum() / (2 * d)), table.names)
+
+
+def logratio_report(table: GeoTable, res: LogRatio, fraction: float) -> list[str]:
+    n = int(res.complete.sum())
+    w = max(9, *(len(p) for p in res.parts))
+    lines = [
+        f"samples: {table.values.shape[0]}, complete (every element > 0): {n}; "
+        f"below detection replaced by {fraction:g} x DL",
+        f"transform: {res.transform}; columns: {' '.join(res.names)}",
+        "",
+        "variation matrix var(ln xi/xj) (small = proportional elements)",
+        " " * (w + 2) + "".join(f"{p:>{w + 1}}" for p in res.parts),
+    ]
+    for i, p in enumerate(res.parts):
+        lines.append(f"  {p:>{w}}" + "".join(f"{_f(v, 3):>{w + 1}}" for v in res.variation[i]))
+    lines += ["", f"total variance: {_f(res.total_variance, 5)}"]
+    v = res.values[res.complete]
+    lines += ["", f"  {'column':>{w + 8}} {'mean':>10} {'SD':>10}"]
+    for j, name in enumerate(res.names):
+        lines.append(f"  {name:>{w + 8}} {_f(float(v[:, j].mean())):>10} "
+                     f"{_f(float(v[:, j].std(ddof=1))):>10}")  # fmt: skip
+    return lines
+
+
+def write_logratio(table: GeoTable, res: LogRatio, path: str | Path) -> None:
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow([*table.head, *res.names])
+        for i, r in enumerate(table.rows):
+            w.writerow([*r, *(f"{v:.6g}" if math.isfinite(v) else "" for v in res.values[i])])
+
+
+def write_variation(res: LogRatio, path: str | Path) -> None:
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["", *res.parts])
+        for p, row in zip(res.parts, res.variation, strict=True):
+            w.writerow([p, *(f"{v:.6g}" for v in row)])
+
+
+def plot_variation(res: LogRatio, path: str | Path) -> None:
+    import matplotlib  # noqa: PLC0415 - heavy import
+
+    matplotlib.use("Agg", force=False)
+    from matplotlib.figure import Figure  # noqa: PLC0415
+
+    d = len(res.parts)
+    fig = Figure(figsize=(max(5.0, 0.7 * d + 3), max(4.5, 0.7 * d + 2)))
+    ax = fig.add_subplot(1, 1, 1)
+    im = ax.imshow(res.variation, cmap="viridis_r")
+    ax.set_xticks(range(d), res.parts, rotation=45, fontsize=8)
+    ax.set_yticks(range(d), res.parts, fontsize=8)
+    for i in range(d):
+        for j in range(d):
+            ax.text(j, i, _f(res.variation[i, j], 2), ha="center", va="center", fontsize=7,
+                    color="w")  # fmt: skip
+    fig.colorbar(im, ax=ax, shrink=0.8)
+    ax.set_title(f"variation matrix, total variance {res.total_variance:.3g}", fontsize=9)
     fig.tight_layout()
     fig.savefig(str(path), dpi=110)
