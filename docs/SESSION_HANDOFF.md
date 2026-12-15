@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated: 2026-12-15 (architect, daily PR run, JK16 in three PRs).
+Updated: 2026-12-15 (architect: JK30 KNA thread; daily PR run, JK16 in three PRs).
 Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 
 ## Owner direction (binding)
@@ -14,6 +14,15 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-15: kriging neighbourhood analysis, catalogue JK30
+  (`minecore.estimation.kna`): for test blocks (typed or CSV) every
+  combination of max samples x search factor x block size is kriged (OK or
+  SK) with a numpy solver independent of the Rust engine (test: identical
+  estimate, KV, KE, SoR). Reports KE, SoR, KV, Lagrange mu, negative
+  weights (count, sum, share), SK mean weight; optional user KE/SoR targets
+  flag scenarios. CLI `kna` (CSV or .mcproj + saved variogram), menu Blok
+  Modeli > "Kriging komşuluk analizi (KNA)..." (`gui/kna.py`), command word
+  KNA. Next in the area: JK28/JK29 variogram and kriging gaps.
 - 2026-12-15 (latest): exploration geochemistry, catalogue JK16, three
   PRs from the daily run. `minecore.geochem`: multi-element CSV, `<DL`
   and optional `-DL` codes replaced by a user DL fraction; per-element

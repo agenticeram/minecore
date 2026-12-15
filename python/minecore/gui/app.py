@@ -421,6 +421,7 @@ class MainWindow(QMainWindow):
         action(bm, "Keşifsel istatistik: korelasyon ve regresyon...", self.correlation)
         action(bm, "Keşifsel istatistik: QQ / PP karşılaştırması...", self.qq_plot)
         action(bm, "Variogram analizi...", self.variogram)
+        action(bm, "Kriging komşuluk analizi (KNA): KE, SoR, negatif ağırlık...", self.kna)
         action(bm, "Tenör kestirimi (NN / IDW / Kriging)...", self.estimate)
         action(bm, "Kestirim doğrulama (swath, çapraz doğrulama)...", self.validate_estimate)
         action(bm, "Güven kategorileri (mesafe, örnek sayısı, KV)...", self.categorise)
@@ -1710,6 +1711,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.gradeanalysis import GradeAnalysisDialog  # noqa: PLC0415
 
         GradeAnalysisDialog(self, "contact").exec()
+
+    def kna(self) -> None:
+        from minecore.gui.kna import KnaDialog  # noqa: PLC0415
+
+        KnaDialog(self._need_db(), self._need_project(), self).exec()
 
     def domain_boxes(self) -> None:
         from minecore.gui.explore import ExploreDialog  # noqa: PLC0415

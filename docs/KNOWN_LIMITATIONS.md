@@ -827,3 +827,12 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   limit; no robust ROS or EM imputation for censored data.
 - Anomaly thresholds are univariate and global: no regression on
   catchment or lithology (no residual anomalies), no spatial context.
+
+## Kriging neighbourhood analysis (catalogue JK30)
+- Test blocks are typed or read from a CSV; there is no automatic choice of
+  well- and poorly-informed blocks and no picking in the 3D view.
+- One search ellipsoid shape scaled by factors; separate ellipsoid shapes,
+  octant search and per-pass neighbourhoods are not compared.
+- Weights are reported in a CSV, not yet drawn in the 3D view.
+- The catalogue's own validation numbers for JK30 were not available to the
+  cloud session; tests use analytic cases and agreement with the engine.
