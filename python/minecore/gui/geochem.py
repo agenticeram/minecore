@@ -34,7 +34,10 @@ from minecore import contact as ct
 from minecore.gui.layout import fit_to_screen
 from minecore.gui.resource import _spin
 
-MODES = (("threshold", "Anomali eşikleri (element başına)"),)
+MODES = (
+    ("threshold", "Anomali eşikleri (element başına)"),
+    ("logratio", "Log-oran dönüşümü (clr, alr) ve varyasyon matrisi"),
+)
 
 
 class GeochemDialog(QDialog):
@@ -88,6 +91,20 @@ class GeochemDialog(QDialog):
         tf.addRow(flags)
         left.addWidget(self.th_group)
 
+        self.lr_group = QGroupBox("Log-oran dönüşümü")
+        lf = QFormLayout(self.lr_group)
+        self.transform = QComboBox()
+        self.transform.addItem("clr: merkezlenmiş log-oran", "clr")
+        self.transform.addItem("alr: referans elemente göre log-oran", "alr")
+        self.ref = QLineEdit()
+        self.ref.setPlaceholderText("alr için referans element, ör. AL_YUZDE")
+        lf.addRow("Dönüşüm", self.transform)
+        lf.addRow("Referans element", self.ref)
+        save_lr = QPushButton("Dönüştürülmüş sütunlarla CSV kaydet...")
+        save_lr.clicked.connect(self._save_logratio)
+        lf.addRow(save_lr)
+        left.addWidget(self.lr_group)
+
         run = QPushButton("Hesapla")
         run.clicked.connect(self.run)
         left.addWidget(run)
@@ -111,7 +128,7 @@ class GeochemDialog(QDialog):
         self._mode_changed()
 
     def _groups(self) -> dict[str, QGroupBox]:
-        return {"threshold": self.th_group}
+        return {"threshold": self.th_group, "logratio": self.lr_group}
 
     def _mode_changed(self) -> None:
         for key, group in self._groups().items():
@@ -134,6 +151,11 @@ class GeochemDialog(QDialog):
             "negative_bdl": self.negative_bdl.isChecked(), "table": table,
             "png": str(self._png),
         }  # fmt: skip
+        if self.mode.currentData() == "logratio":
+            return "geochem-logratio", argparse.Namespace(
+                **common, transform=self.transform.currentData(),
+                ref=self.ref.text().strip() or None, out=flags,
+            )  # fmt: skip
         return "geochem-threshold", argparse.Namespace(
             **common, sd_k=self.sd_k.value() or None, tukey_k=self.tukey_k.value() or None,
             mad_k=self.mad_k.value() or None, percentiles=self.pcts.text(), flags=flags,
@@ -163,5 +185,10 @@ class GeochemDialog(QDialog):
 
     def _save_flags(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "İşaretler", "anomali.csv", "CSV (*.csv)")
+        if path:
+            self.run(None, path)
+
+    def _save_logratio(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Log-oran", "log_oran.csv", "CSV (*.csv)")
         if path:
             self.run(None, path)

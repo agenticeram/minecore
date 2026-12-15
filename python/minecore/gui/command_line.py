@@ -259,6 +259,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("KORELASYON", "Korelasyon matrisi (Pearson, Spearman), dağılım, OLS / RMA", "correlation"),
     ("QQGRAFIK", "QQ ve PP grafiği: iki alan / iki dosya, Kolmogorov-Smirnov", "qq_plot"),
     ("ANOMALI", "Jeokimya anomali eşikleri: log ortalama + kSD, Tukey, MAD", "geochem_threshold"),
+    ("LOGORAN", "Jeokimya log-oran dönüşümü (clr, alr) ve varyasyon matrisi", "geochem_logratio"),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
