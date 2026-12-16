@@ -411,7 +411,11 @@ class MainWindow(QMainWindow):
         action(drill, "Jeokimya: anomali eşikleri (log SD, Tukey, MAD)...", self.geochem_threshold)
         action(drill, "Jeokimya: log-oran dönüşümü (clr, alr), varyasyon...", self.geochem_logratio)
         action(drill, "Jeokimya: temel bileşen analizi (PCA), biplot...", self.geochem_pca)
-        action(drill, "Jeokimya: kümeleme ile domain (k-ortalama)...", self.geochem_cluster)
+        action(
+            drill,
+            "Jeokimya: kümeleme ile domain (k-ortalama, Gauss karışımı)...",
+            self.geochem_cluster,
+        )
         bm = self.menuBar().addMenu("&Blok Modeli")
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)

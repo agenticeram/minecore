@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.cluster.vq import kmeans2
+from scipy.stats import multivariate_normal
 
 from minecore import cli
 from minecore import cluster as cl
@@ -107,3 +108,60 @@ def test_prepare_bases() -> None:
     p = cl.prepare(t, 0.5, "logstd")
     assert p.data.std(axis=0, ddof=1) == pytest.approx([1, 1, 1])
     assert cl.prepare(t, 0.5, "clr").data.sum(axis=1) == pytest.approx(np.zeros(10), abs=1e-12)
+
+
+def test_ilr_basis_is_orthonormal_and_orthogonal_to_ones() -> None:
+    v = cl.ilr_basis(5)
+    assert v.T @ v == pytest.approx(np.eye(4))
+    assert np.ones(5) @ v == pytest.approx(np.zeros(4), abs=1e-12)
+
+
+def test_single_component_is_the_mle() -> None:
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(200, 3)) @ np.array([[1.0, 0.3, 0], [0, 2.0, 0.5], [0, 0, 0.7]])
+    g = cl.gmm(x, 1, reg=0.0)
+    assert g.means[0] == pytest.approx(x.mean(axis=0))
+    assert g.covariances[0] == pytest.approx(np.cov(x.T, ddof=0))
+    want = multivariate_normal(x.mean(axis=0), np.cov(x.T, ddof=0)).logpdf(x).sum()
+    assert g.loglik == pytest.approx(want)
+    assert g.bic == pytest.approx(-2 * want + 9 * math.log(200))  # 3 means + 6 covariances
+
+
+def test_two_components_recovered_with_loglik_check() -> None:
+    rng = np.random.default_rng(2)
+    a = rng.multivariate_normal([0, 0], [[1, 0.6], [0.6, 1]], 300)
+    b = rng.multivariate_normal([6, 1], [[0.5, 0.0], [0.0, 2.0]], 100)
+    x = np.vstack([a, b])
+    g = cl.gmm(x, 2, seed=0)
+    assert g.converged
+    assert g.weights == pytest.approx([0.75, 0.25], abs=0.02)
+    assert g.means[0] == pytest.approx([0, 0], abs=0.2)
+    assert g.means[1] == pytest.approx([6, 1], abs=0.3)
+    # log-likelihood of the fitted parameters, computed independently
+    dens = sum(g.weights[j] * multivariate_normal(g.means[j], g.covariances[j]).pdf(x)
+               for j in range(2))  # fmt: skip
+    assert g.loglik == pytest.approx(float(np.log(dens).sum()), rel=1e-6)
+    assert g.resp.sum(axis=1) == pytest.approx(np.ones(400))
+    rows = cl.bic_scan(x, range(1, 5), seed=0, restarts=3)
+    assert min(rows, key=lambda r: r.bic).k == 2
+
+
+def test_cli_gmm(tmp_path: Path) -> None:
+    rng = np.random.default_rng(5)
+    rows = []
+    for g, cu in enumerate([200.0, 5.0]):
+        for i in range(25):
+            rows.append(f"S{g}{i};{cu * math.exp(rng.normal(0, 0.15)):.3f};"
+                        f"{50 * math.exp(rng.normal(0, 0.15)):.3f};{30 * math.exp(rng.normal(0, 0.15)):.3f}")  # fmt: skip  # noqa: E501
+    f = tmp_path / "s.csv"
+    f.write_text("\n".join(["id;cu;zn;pb", *rows]), encoding="utf-8")
+    out = io.StringIO()
+    code = cli.main(["geochem-cluster", str(f), "--elements", "cu zn pb", "--method", "gmm",
+                     "--k", "2", "--k-range", "1 3", "--out", str(tmp_path / "g.csv"),
+                     "--png", str(tmp_path / "g.png")], out=out)  # fmt: skip
+    assert code == 0
+    assert "<- lowest BIC" in out.getvalue()
+    lines = (tmp_path / "g.csv").read_text().splitlines()
+    assert lines[0] == "id,cu,zn,pb,cluster,probability,p1,p2"
+    assert len({ln.split(",")[4] for ln in lines[1:26]}) == 1
+    assert float(lines[1].split(",")[5]) > 0.99
