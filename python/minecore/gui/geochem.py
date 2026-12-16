@@ -39,6 +39,7 @@ MODES = (
     ("logratio", "Log-oran dönüşümü (clr, alr) ve varyasyon matrisi"),
     ("pca", "Temel bileşen analizi (PCA), biplot"),
     ("cluster", "Kümeleme ile domain (k-ortalama, Gauss karışımı)"),
+    ("compare", "Kümeleri litoloji loguyla karşılaştır"),
 )
 
 
@@ -150,6 +151,23 @@ class GeochemDialog(QDialog):
         kf.addRow(save_cl)
         left.addWidget(self.cl_group)
 
+        self.cmp_group = QGroupBox("Küme ve litoloji karşılaştırması")
+        mf = QFormLayout(self.cmp_group)
+        self.cluster_col = QLineEdit("cluster")
+        self.lith_col = QLineEdit()
+        self.lith_col.setPlaceholderText("ör. LITOLOJI")
+        self.lith_file = QLineEdit()
+        self.lith_file.setPlaceholderText("boş: litoloji aynı dosyada")
+        pick_l = QPushButton("Litoloji dosyası (isteğe bağlı)...")
+        pick_l.clicked.connect(self._pick_lith)
+        self.key_col = QLineEdit()
+        self.key_col.setPlaceholderText("boş: kuyu ve orta derinlikle litoloji logundan")
+        mf.addRow("Küme sütunu", self.cluster_col)
+        mf.addRow("Litoloji sütunu", self.lith_col)
+        mf.addRow(pick_l, self.lith_file)
+        mf.addRow("Eşleştirme sütunu", self.key_col)
+        left.addWidget(self.cmp_group)
+
         run = QPushButton("Hesapla")
         run.clicked.connect(self.run)
         left.addWidget(run)
@@ -174,7 +192,7 @@ class GeochemDialog(QDialog):
 
     def _groups(self) -> dict[str, QGroupBox]:
         return {"threshold": self.th_group, "logratio": self.lr_group, "pca": self.pca_group,
-                "cluster": self.cl_group}  # fmt: skip
+                "cluster": self.cl_group, "compare": self.cmp_group}  # fmt: skip
 
     def _mode_changed(self) -> None:
         for key, group in self._groups().items():
@@ -189,6 +207,14 @@ class GeochemDialog(QDialog):
     def _args(self, table: str | None, flags: str | None) -> tuple[str, argparse.Namespace]:
         if not self.file.text():
             raise ValueError("Numune dosyasını seçin.")
+        if self.mode.currentData() == "compare":
+            if not self.lith_col.text().strip():
+                raise ValueError("Litoloji sütununu yazın.")
+            return "cluster-compare", argparse.Namespace(
+                samples=self.file.text(), cluster=self.cluster_col.text().strip() or "cluster",
+                lith=self.lith_col.text().strip(), lith_file=self.lith_file.text().strip() or None,
+                key=self.key_col.text().strip() or None, table=table, png=str(self._png),
+            )  # fmt: skip
         if not self.elements.text().split():
             raise ValueError("Element sütunlarını yazın.")
         common: dict[str, object] = {
@@ -261,3 +287,8 @@ class GeochemDialog(QDialog):
         path, _ = QFileDialog.getSaveFileName(self, "Kümeler", "kumeler.csv", "CSV (*.csv)")
         if path:
             self.run(None, path)
+
+    def _pick_lith(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Litoloji", "", "CSV (*.csv *.txt)")
+        if path:
+            self.lith_file.setText(path)

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.cluster.vq import kmeans2
-from scipy.stats import multivariate_normal
+from scipy.stats import chi2_contingency, multivariate_normal
 
 from minecore import cli
 from minecore import cluster as cl
@@ -165,3 +165,62 @@ def test_cli_gmm(tmp_path: Path) -> None:
     assert lines[0] == "id,cu,zn,pb,cluster,probability,p1,p2"
     assert len({ln.split(",")[4] for ln in lines[1:26]}) == 1
     assert float(lines[1].split(",")[5]) > 0.99
+
+
+def test_adjusted_rand_known_values() -> None:
+    # identical partitions (labels renamed) -> 1
+    assert cl.adjusted_rand(np.array([[5, 0], [0, 7]])) == pytest.approx(1.0)
+    # hand example: Hubert-Arabie on the table [[2,1],[0,3]]
+    # sum C(nij,2)=1+0+0+3=4, rows C(3,2)+C(3,2)=6, cols C(2,2)+C(4,2)=7, C(6,2)=15
+    exp = 6 * 7 / 15
+    assert cl.adjusted_rand(np.array([[2, 1], [0, 3]])) == pytest.approx((4 - exp) / (6.5 - exp))
+
+
+def test_compare_mapping_cramers_v_and_chi2() -> None:
+    clusters = ["1"] * 8 + ["2"] * 6 + ["3"] * 4
+    liths = ["AND"] * 7 + ["DAC"] + ["DAC"] * 5 + ["AND"] + ["TUF"] * 4
+    res = cl.compare([*clusters, "", "2"], [*liths, "AND", ""])
+    assert res.skipped == 2
+    assert res.clusters == ["1", "2", "3"]
+    assert res.liths == ["AND", "DAC", "TUF"]
+    assert res.mapping == {"1": "AND", "2": "DAC", "3": "TUF"}
+    assert res.agreement == pytest.approx(16 / 18)
+    t = np.array([[7, 1, 0], [1, 5, 0], [0, 0, 4]])
+    chi2 = chi2_contingency(t, correction=False).statistic
+    assert res.chi2 == pytest.approx(chi2)
+    assert res.cramers_v == pytest.approx(math.sqrt(chi2 / (18 * 2)))
+
+
+def test_cli_compare_with_lithology_file(tmp_path: Path) -> None:
+    (tmp_path / "c.csv").write_text(
+        "id,cu,cluster\n" + "\n".join(f"S{i},1,{1 + (i >= 5)}" for i in range(10)), encoding="utf-8"
+    )
+    (tmp_path / "l.csv").write_text(
+        "ID;LITO\n" + "\n".join(f"S{9 - i};{'B' if i < 5 else 'A'}" for i in range(10)),
+        encoding="utf-8",
+    )
+    out = io.StringIO()
+    code = cli.main(["cluster-compare", str(tmp_path / "c.csv"), "--lith", "lito",
+                     "--lith-file", str(tmp_path / "l.csv"), "--key", "id",
+                     "--png", str(tmp_path / "x.png")], out=out)  # fmt: skip
+    assert code == 0
+    assert "adjusted Rand index: 1" in out.getvalue()
+    assert "agreement with the majority lithology of each cluster: 100.0 %" in out.getvalue()
+
+
+def test_compare_with_lithology_log_by_mid_depth(tmp_path: Path) -> None:
+    (tmp_path / "c.csv").write_text(
+        "KUYU_NO;BAŞLANGIÇ;BİTİŞ;cluster\nH1;0;2;1\nH1;2;4;1\nH1;4;6;2\nH2;0;2;2\nH3;0;1;1",
+        encoding="utf-8",
+    )
+    (tmp_path / "l.csv").write_text(
+        "KUYU_NO;BAŞLANGIÇ;BİTİŞ;LİTOLOJİ\nH1;0;3,5;AND\nH1;3,5;10;DAC\nH2;0;5;DAC",
+        encoding="utf-8",
+    )
+    clusters, liths = cl.read_compare(tmp_path / "c.csv", "cluster", "LİTOLOJİ",
+                                      tmp_path / "l.csv")  # fmt: skip
+    # mid-depths 1, 3 -> AND; 5 -> DAC; H2 1 -> DAC; H3 not logged
+    assert liths == ["AND", "AND", "DAC", "DAC", ""]
+    res = cl.compare(clusters, liths)
+    assert res.ari == pytest.approx(1.0)
+    assert res.skipped == 1
