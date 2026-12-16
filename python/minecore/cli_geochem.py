@@ -1,6 +1,7 @@
 """``minecore geochem-threshold``: anomaly thresholds per element (JK16).
 ``minecore geochem-logratio``: clr / alr log-ratios and the variation matrix.
 ``minecore geochem-pca``: principal components, loadings, scores, biplot.
+``minecore geochem-cluster``: k-means domains with elbow and silhouette (JK26).
 
 minecore geochem-threshold soils.csv --elements "AU_PPB CU_PPM AS_PPM"
     --sd-k 2 --tukey-k 1.5 --mad-k 3 --percentiles "95 98" --dl-fraction 0.5
@@ -9,6 +10,8 @@ minecore geochem-logratio soils.csv --elements "CU ZN PB AS" --transform clr
     --out clr.csv --table variation.csv --png variation.png
 minecore geochem-pca soils.csv --elements "CU ZN PB AS MO" --basis clr
     --components 3 --out scores.csv --table loadings.csv --png biplot.png
+minecore geochem-cluster soils.csv --elements "CU ZN PB AS MO" --k 4
+    --k-range "2 8" --restarts 10 --seed 1 --out clusters.csv --png k.png
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from __future__ import annotations
 import argparse
 from typing import Any, TextIO
 
+from minecore import cluster as cl
 from minecore import geochem as gc
 
 
@@ -53,6 +57,15 @@ def add_parsers(commands: Any) -> None:
                     help="clr (default), log (covariance) or logstd (correlation)")  # fmt: skip
     pc.add_argument("--components", type=int, help="score columns to write (default all)")
     pc.add_argument("--out", help="copy of the samples with PC scores")
+    km = commands.add_parser("geochem-cluster", help="k-means clustering of samples (domains)")
+    _source(km)
+    km.add_argument("--basis", choices=cl.BASES, default="clr",
+                    help="clr (default), log or logstd (standardised log)")  # fmt: skip
+    km.add_argument("--k", type=int, required=True, help="number of clusters")
+    km.add_argument("--k-range", help="scan k from..to for elbow/silhouette, e.g. '2 8'")
+    km.add_argument("--restarts", type=int, default=10, help="k-means++ restarts")
+    km.add_argument("--seed", type=int, default=0, help="random seed (repeatable runs)")
+    km.add_argument("--out", help="copy of the samples with a cluster column")
 
 
 def _write(out: TextIO, *paths: str | None) -> None:
@@ -110,7 +123,34 @@ def pca_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
+def _krange(text: str | None) -> range:
+    vals = [int(float(v)) for v in _names(text)]
+    if not vals:
+        return range(0)
+    if len(vals) != 2 or not 1 <= vals[0] <= vals[1]:
+        raise gc.GeochemError("--k-range needs two numbers, from <= to")
+    return range(vals[0], vals[1] + 1)
+
+
+def cluster_command(args: argparse.Namespace, out: TextIO) -> int:
+    table = gc.read_geochem(args.samples, _names(args.elements), negative_bdl=args.negative_bdl)
+    prep = cl.prepare(table, args.dl_fraction, args.basis)
+    rows = cl.scan(prep.data, _krange(args.k_range), restarts=args.restarts, seed=args.seed)
+    res = cl.kmeans(prep.data, args.k, restarts=args.restarts, seed=args.seed)
+    for line in cl.kmeans_report(table, prep, res, rows, args.dl_fraction, args.seed):
+        out.write(line + "\n")
+    if args.out:
+        cl.write_labels(table, prep, res.labels, args.out)
+    if args.table:
+        cl.write_scan(rows, args.table)
+    if args.png:
+        cl.plot_kmeans(prep, res, rows, args.png)
+    _write(out, args.out, args.table, args.png)
+    return 0
+
+
 HANDLERS = {
+    "geochem-cluster": cluster_command,
     "geochem-threshold": threshold_command,
     "geochem-logratio": logratio_command,
     "geochem-pca": pca_command,

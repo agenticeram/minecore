@@ -836,3 +836,9 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Weights are reported in a CSV, not yet drawn in the 3D view.
 - The catalogue's own validation numbers for JK30 were not available to the
   cloud session; tests use analytic cases and agreement with the engine.
+
+## Domain modelling by clustering (catalogue JK26)
+- Clusters use geochemistry only; sample position (spatial contiguity) is
+  not a variable, so clusters can be spatially scattered.
+- k-means assumes round clusters of similar spread in the chosen basis.
+- Silhouette over k is computed on at most 5000 samples (seeded subset).
