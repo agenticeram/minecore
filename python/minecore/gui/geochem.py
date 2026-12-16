@@ -38,6 +38,7 @@ MODES = (
     ("threshold", "Anomali eşikleri (element başına)"),
     ("logratio", "Log-oran dönüşümü (clr, alr) ve varyasyon matrisi"),
     ("pca", "Temel bileşen analizi (PCA), biplot"),
+    ("cluster", "Kümeleme ile domain (k-ortalama)"),
 )
 
 
@@ -121,6 +122,30 @@ class GeochemDialog(QDialog):
         pf.addRow(save_pc)
         left.addWidget(self.pca_group)
 
+        self.cl_group = QGroupBox("Kümeleme (k-ortalama)")
+        kf = QFormLayout(self.cl_group)
+        self.cl_basis = QComboBox()
+        self.cl_basis.addItem("clr değerleri", "clr")
+        self.cl_basis.addItem("log değerleri", "log")
+        self.cl_basis.addItem("standart log değerleri", "logstd")
+        self.k = _spin(4, 1, 50, 1, 0)
+        self.k_from = _spin(2, 0, 50, 1, 0)
+        self.k_to = _spin(8, 0, 50, 1, 0)
+        self.k_from.setToolTip("Dirsek ve siluet taraması. 0: tarama yok")
+        self.restarts = _spin(10, 1, 200, 1, 0)
+        self.seed = _spin(0, 0, 1e6, 1, 0)
+        self.seed.setToolTip("Aynı tohumla aynı sonuç alınır")
+        kf.addRow("Veri", self.cl_basis)
+        kf.addRow("Küme sayısı k", self.k)
+        kf.addRow("Tarama: k başlangıç (0: yok)", self.k_from)
+        kf.addRow("Tarama: k bitiş", self.k_to)
+        kf.addRow("Yeniden başlatma", self.restarts)
+        kf.addRow("Rastgele tohum", self.seed)
+        save_cl = QPushButton("Küme sütunuyla CSV kaydet...")
+        save_cl.clicked.connect(self._save_clusters)
+        kf.addRow(save_cl)
+        left.addWidget(self.cl_group)
+
         run = QPushButton("Hesapla")
         run.clicked.connect(self.run)
         left.addWidget(run)
@@ -144,7 +169,8 @@ class GeochemDialog(QDialog):
         self._mode_changed()
 
     def _groups(self) -> dict[str, QGroupBox]:
-        return {"threshold": self.th_group, "logratio": self.lr_group, "pca": self.pca_group}
+        return {"threshold": self.th_group, "logratio": self.lr_group, "pca": self.pca_group,
+                "cluster": self.cl_group}  # fmt: skip
 
     def _mode_changed(self) -> None:
         for key, group in self._groups().items():
@@ -167,6 +193,13 @@ class GeochemDialog(QDialog):
             "negative_bdl": self.negative_bdl.isChecked(), "table": table,
             "png": str(self._png),
         }  # fmt: skip
+        if self.mode.currentData() == "cluster":
+            k0, k1 = int(self.k_from.value()), int(self.k_to.value())
+            return "geochem-cluster", argparse.Namespace(
+                **common, basis=self.cl_basis.currentData(), k=int(self.k.value()),
+                k_range=f"{k0} {k1}" if k0 else None, restarts=int(self.restarts.value()),
+                seed=int(self.seed.value()), out=flags,
+            )  # fmt: skip
         if self.mode.currentData() == "pca":
             return "geochem-pca", argparse.Namespace(
                 **common, basis=self.basis.currentData(),
@@ -216,5 +249,10 @@ class GeochemDialog(QDialog):
 
     def _save_scores(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Skorlar", "pca_skor.csv", "CSV (*.csv)")
+        if path:
+            self.run(None, path)
+
+    def _save_clusters(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Kümeler", "kumeler.csv", "CSV (*.csv)")
         if path:
             self.run(None, path)
