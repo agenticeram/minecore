@@ -263,6 +263,11 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("LOGORAN", "Jeokimya log-oran dönüşümü (clr, alr) ve varyasyon matrisi", "geochem_logratio"),
     ("PCA", "Jeokimya temel bileşen analizi: yükler, skorlar, biplot", "geochem_pca"),
     ("KUMELEME", "Jeokimyadan domain: k-ortalama veya Gauss karışımı (BIC)", "geochem_cluster"),
+    (
+        "KUMEKARSILASTIR",
+        "Kümeleri litolojiyle karşılaştır: çapraz tablo, ARI, Cramér V",
+        "cluster_compare",
+    ),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),

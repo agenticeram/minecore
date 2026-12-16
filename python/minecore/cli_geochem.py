@@ -2,6 +2,7 @@
 ``minecore geochem-logratio``: clr / alr log-ratios and the variation matrix.
 ``minecore geochem-pca``: principal components, loadings, scores, biplot.
 ``minecore geochem-cluster``: k-means or Gaussian mixture domains (JK26).
+``minecore cluster-compare``: clusters against the logged lithology.
 
 minecore geochem-threshold soils.csv --elements "AU_PPB CU_PPM AS_PPM"
     --sd-k 2 --tukey-k 1.5 --mad-k 3 --percentiles "95 98" --dl-fraction 0.5
@@ -14,6 +15,8 @@ minecore geochem-cluster soils.csv --elements "CU ZN PB AS MO" --k 4
     --k-range "2 8" --restarts 10 --seed 1 --out clusters.csv --png k.png
 minecore geochem-cluster soils.csv --elements "CU ZN PB" --method gmm --k 3
     --k-range "1 6" --out gmm.csv
+minecore cluster-compare clusters.csv --cluster cluster --lith LITOLOJI
+    --lith-file lithology.csv --key NUMUNE_NO --table ct.csv --png ct.png
 """
 
 from __future__ import annotations
@@ -70,6 +73,15 @@ def add_parsers(commands: Any) -> None:
     km.add_argument("--restarts", type=int, default=10, help="k-means++ restarts")
     km.add_argument("--seed", type=int, default=0, help="random seed (repeatable runs)")
     km.add_argument("--out", help="copy of the samples with a cluster column")
+    cc = commands.add_parser("cluster-compare", help="clusters against the logged lithology")
+    cc.add_argument("samples", help="CSV with a cluster column")
+    cc.add_argument("--cluster", default="cluster", help="cluster column (default cluster)")
+    cc.add_argument("--lith", required=True, help="lithology column")
+    cc.add_argument("--lith-file", help="lithology in a second CSV: joined on --key, or a "
+                    "lithology log (hole, from, to) matched at the sample mid-depth")  # fmt: skip
+    cc.add_argument("--key", help="sample column present in both files")
+    cc.add_argument("--table", help="write the contingency table (CSV)")
+    cc.add_argument("--png", help="write the table as a heat map")
 
 
 def _write(out: TextIO, *paths: str | None) -> None:
@@ -167,7 +179,22 @@ def cluster_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
+def compare_command(args: argparse.Namespace, out: TextIO) -> int:
+    clusters, liths = cl.read_compare(args.samples, args.cluster, args.lith, args.lith_file,
+                                      args.key)  # fmt: skip
+    res = cl.compare(clusters, liths)
+    for line in cl.compare_report(res, args.cluster, args.lith):
+        out.write(line + "\n")
+    if args.table:
+        cl.write_compare(res, args.table)
+    if args.png:
+        cl.plot_compare(res, args.png)
+    _write(out, args.table, args.png)
+    return 0
+
+
 HANDLERS = {
+    "cluster-compare": compare_command,
     "geochem-cluster": cluster_command,
     "geochem-threshold": threshold_command,
     "geochem-logratio": logratio_command,

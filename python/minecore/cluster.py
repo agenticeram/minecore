@@ -20,6 +20,13 @@ Gaussian mixture model: full-covariance components fitted by EM
 gets a posterior probability per cluster, so transitional samples show
 up. clr data lie on a plane and are fitted in ilr (Helmert) coordinates.
 Choosing k: lowest BIC = -2 ln L + p ln n over a user range of k.
+
+Comparison with the logged lithology: contingency table cluster x
+lithology, the majority lithology of each cluster and the share of
+samples that agree with it, the adjusted Rand index (Hubert and Arabie
+1985; 1 = same partition, about 0 = chance) and Cramér's V with the
+chi-square test. The lithology can come from a second file joined on a
+sample key.
 """
 
 from __future__ import annotations
@@ -482,5 +489,189 @@ def plot_gmm(prep: Prepared, res: Gmm, rows: list[BicRow], path: str | Path) -> 
     else:
         ax.axis("off")
     ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(str(path), dpi=110)
+
+
+# --- comparison with the logged lithology ----------------------------------------
+
+
+@dataclass
+class Comparison:
+    clusters: list[str]
+    liths: list[str]
+    table: np.ndarray  # clusters x lithologies, counts
+    ari: float
+    cramers_v: float
+    chi2: float
+    p_value: float
+    mapping: dict[str, str]  # cluster -> most frequent lithology
+    agreement: float  # share of samples whose lithology is their cluster's majority
+    skipped: int
+
+
+def adjusted_rand(table: np.ndarray) -> float:
+    """Adjusted Rand index (Hubert and Arabie 1985) of a contingency table."""
+    n = float(table.sum())
+
+    def c2(v: np.ndarray | float) -> np.ndarray | float:
+        return v * (v - 1) / 2.0
+
+    sum_ij = float(np.sum(c2(table)))
+    a = float(np.sum(c2(table.sum(axis=1))))
+    b = float(np.sum(c2(table.sum(axis=0))))
+    expected = a * b / float(c2(n))
+    top = 0.5 * (a + b)
+    if top == expected:
+        return 1.0
+    return (sum_ij - expected) / (top - expected)
+
+
+def compare(clusters: list[str], liths: list[str]) -> Comparison:
+    from scipy.stats import chi2_contingency  # noqa: PLC0415
+
+    pairs = [(c.strip(), lt.strip()) for c, lt in zip(clusters, liths, strict=True)]
+    ok = [(c, lt) for c, lt in pairs if c and lt]
+    if len(ok) < 2:
+        raise ClusterError("fewer than 2 samples have both a cluster and a lithology")
+
+    def key(v: str) -> tuple[int, float | str]:
+        try:
+            return (0, float(v))
+        except ValueError:
+            return (1, v)
+
+    cs = sorted({c for c, _ in ok}, key=key)
+    ls = sorted({lt for _, lt in ok})
+    t = np.zeros((len(cs), len(ls)), dtype=int)
+    ci = {c: i for i, c in enumerate(cs)}
+    li = {lt: i for i, lt in enumerate(ls)}
+    for c, lt in ok:
+        t[ci[c], li[lt]] += 1
+    chi2 = p = v = math.nan
+    if len(cs) > 1 and len(ls) > 1:
+        res = chi2_contingency(t, correction=False)
+        chi2, p = float(res.statistic), float(res.pvalue)
+        v = math.sqrt(chi2 / (t.sum() * (min(t.shape) - 1)))
+    mapping = {c: ls[int(t[i].argmax())] for i, c in enumerate(cs)}
+    agree = float(t.max(axis=1).sum() / t.sum())
+    return Comparison(cs, ls, t, adjusted_rand(t), v, chi2, p, mapping, agree,
+                      len(pairs) - len(ok))  # fmt: skip
+
+
+def compare_report(res: Comparison, cluster_col: str, lith_col: str) -> list[str]:
+    w = max(7, *(len(x) for x in res.liths))
+    lines = [
+        f"samples compared: {int(res.table.sum())} (skipped without {cluster_col} or "
+        f"{lith_col}: {res.skipped})",
+        "",
+        f"  {'cluster':>8}"
+        + "".join(f"{x:>{w + 1}}" for x in res.liths)
+        + f"{'total':>8}  majority",
+    ]
+    for i, c in enumerate(res.clusters):
+        row = res.table[i]
+        share = row.max() / row.sum()
+        lines.append(f"  {c:>8}" + "".join(f"{v:>{w + 1}d}" for v in row)
+                     + f"{row.sum():>8d}  {res.mapping[c]} ({100 * share:.0f} %)")  # fmt: skip
+    lines += [
+        "",
+        f"agreement with the majority lithology of each cluster: {100 * res.agreement:.1f} %",
+        f"adjusted Rand index: {_f(res.ari, 4)} (1 = same partition, 0 = chance)",
+        f"Cramér's V: {_f(res.cramers_v, 4)}; chi-square {_f(res.chi2, 6)}, "
+        f"p = {_f(res.p_value, 3)}",
+    ]
+    return lines
+
+
+def read_compare(path: str | Path, cluster_col: str, lith_col: str,
+                 lith_file: str | Path | None = None, key: str | None = None
+                 ) -> tuple[list[str], list[str]]:  # fmt: skip
+    """Cluster and lithology per sample: both columns in one file, the
+    lithology from a second file joined on a sample key column, or (no key)
+    from a lithology log: the interval of the same hole that contains the
+    sample's mid-depth."""
+    from minecore.contact import _col, _read  # noqa: PLC0415
+
+    head, rows = _read(path)
+    ic = _col(head, cluster_col, cluster_col, path)
+    if lith_file is None:
+        il = _col(head, lith_col, lith_col, path)
+        return ([r[ic] if ic < len(r) else "" for r in rows],
+                [r[il] if il < len(r) else "" for r in rows])  # fmt: skip
+    if not key:
+        return [r[ic] if ic < len(r) else "" for r in rows], _interval_liths(
+            head, rows, path, lith_file, lith_col
+        )
+    h2, rows2 = _read(lith_file)
+    k1, k2 = _col(head, key, key, path), _col(h2, key, key, lith_file)
+    il = _col(h2, lith_col, lith_col, lith_file)
+    look = {r[k2].strip(): r[il] for r in rows2 if k2 < len(r) and il < len(r)}
+    return ([r[ic] if ic < len(r) else "" for r in rows],
+            [look.get(r[k1].strip(), "") if k1 < len(r) else "" for r in rows])  # fmt: skip
+
+
+def _interval_liths(
+    head: list[str],
+    rows: list[list[str]],
+    path: str | Path,
+    lith_file: str | Path,
+    lith_col: str,
+) -> list[str]:
+    from minecore.contact import _col, _read, _value  # noqa: PLC0415
+
+    h2, rows2 = _read(lith_file)
+    ih, i0, i1 = (_col(head, None, c, path) for c in ("hole_id", "from", "to"))
+    jh, j0, j1 = (_col(h2, None, c, lith_file) for c in ("hole_id", "from", "to"))
+    jl = _col(h2, lith_col, lith_col, lith_file)
+    logs: dict[str, list[tuple[float, float, str]]] = {}
+    for r in rows2:
+        if max(jh, j0, j1, jl) < len(r):
+            a, b = _value(r[j0]), _value(r[j1])
+            if math.isfinite(a) and math.isfinite(b):
+                logs.setdefault(r[jh].strip(), []).append((a, b, r[jl].strip()))
+    out = []
+    for r in rows:
+        lith = ""
+        if max(ih, i0, i1) < len(r):
+            mid = 0.5 * (_value(r[i0]) + _value(r[i1]))
+            for a, b, lt in logs.get(r[ih].strip(), []):
+                if a <= mid < b:
+                    lith = lt
+                    break
+        out.append(lith)
+    return out
+
+
+def write_compare(res: Comparison, path: str | Path) -> None:
+    with Path(path).open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["cluster", *res.liths, "majority"])
+        for i, c in enumerate(res.clusters):
+            w.writerow([c, *res.table[i].tolist(), res.mapping[c]])
+
+
+def plot_compare(res: Comparison, path: str | Path) -> None:
+    import matplotlib  # noqa: PLC0415 - heavy import
+
+    matplotlib.use("Agg", force=False)
+    from matplotlib.figure import Figure  # noqa: PLC0415
+
+    share = res.table / np.maximum(res.table.sum(axis=1, keepdims=True), 1)
+    fig = Figure(
+        figsize=(max(5.0, 0.8 * len(res.liths) + 3), max(4.0, 0.6 * len(res.clusters) + 2))
+    )
+    ax = fig.add_subplot(1, 1, 1)
+    im = ax.imshow(share, cmap="Blues", vmin=0, vmax=1)
+    ax.set_xticks(range(len(res.liths)), res.liths, rotation=45, fontsize=8)
+    ax.set_yticks(range(len(res.clusters)), res.clusters, fontsize=8)
+    for i in range(len(res.clusters)):
+        for j in range(len(res.liths)):
+            ax.text(j, i, str(res.table[i, j]), ha="center", va="center", fontsize=7)
+    ax.set_xlabel("logged lithology")
+    ax.set_ylabel("cluster")
+    fig.colorbar(im, ax=ax, shrink=0.8, label="share of the cluster")
+    ax.set_title(f"clusters against lithology: ARI {_f(res.ari, 3)}, "
+                 f"Cramér's V {_f(res.cramers_v, 3)}", fontsize=9)  # fmt: skip
     fig.tight_layout()
     fig.savefig(str(path), dpi=110)

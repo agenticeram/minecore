@@ -14,6 +14,18 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
+- 2026-12-16 (latest): domain modelling by clustering, catalogue JK26,
+  three PRs from the daily run. `minecore.cluster`: clr/log/standardised
+  log basis from `minecore.geochem`; k-means++ (user seed and restarts,
+  clusters numbered by size) with inertia and silhouette over a k range;
+  full-covariance Gaussian mixture by EM from k-means (clr fitted in ilr
+  coordinates), BIC scan, posterior probabilities; comparison with the
+  lithology (same file, key join, or lithology log at the sample
+  mid-depth): contingency table, majority lithology, ARI, Cramer's V.
+  CLI `geochem-cluster [--method gmm]`, `cluster-compare`; menu Sondaj >
+  "Jeokimya: ..." (two entries), command words KUMELEME,
+  KUMEKARSILASTIR. Sample data: the high-grade cluster maps 100 % to QV.
+  Next: JK28/JK29 variogram and kriging gaps, JK25 LVA.
 - 2026-12-15: kriging neighbourhood analysis, catalogue JK30
   (`minecore.estimation.kna`): for test blocks (typed or CSV) every
   combination of max samples x search factor x block size is kriged (OK or
@@ -23,7 +35,7 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
   flag scenarios. CLI `kna` (CSV or .mcproj + saved variogram), menu Blok
   Modeli > "Kriging komşuluk analizi (KNA)..." (`gui/kna.py`), command word
   KNA. Next in the area: JK28/JK29 variogram and kriging gaps.
-- 2026-12-15 (latest): exploration geochemistry, catalogue JK16, three
+- 2026-12-15: exploration geochemistry, catalogue JK16, three
   PRs from the daily run. `minecore.geochem`: multi-element CSV, `<DL`
   and optional `-DL` codes replaced by a user DL fraction; per-element
   thresholds on logs (mean + k SD, Tukey Q3 + k IQR, median + k MAD,

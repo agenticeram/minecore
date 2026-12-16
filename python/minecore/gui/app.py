@@ -416,6 +416,7 @@ class MainWindow(QMainWindow):
             "Jeokimya: kümeleme ile domain (k-ortalama, Gauss karışımı)...",
             self.geochem_cluster,
         )
+        action(drill, "Jeokimya: kümeleri litoloji loguyla karşılaştır...", self.cluster_compare)
         bm = self.menuBar().addMenu("&Blok Modeli")
         action(bm, "Blok modeli oluştur...", self.new_block_model)
         action(bm, "Blok modeli içe aktar (CSV, alt bloklu olabilir)...", self.import_block_model)
@@ -1756,6 +1757,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.geochem import GeochemDialog  # noqa: PLC0415
 
         GeochemDialog(self, "cluster").exec()
+
+    def cluster_compare(self) -> None:
+        from minecore.gui.geochem import GeochemDialog  # noqa: PLC0415
+
+        GeochemDialog(self, "compare").exec()
 
     def density(self) -> None:
         from minecore.gui.density import DensityDialog  # noqa: PLC0415
