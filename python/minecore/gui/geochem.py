@@ -38,7 +38,7 @@ MODES = (
     ("threshold", "Anomali eşikleri (element başına)"),
     ("logratio", "Log-oran dönüşümü (clr, alr) ve varyasyon matrisi"),
     ("pca", "Temel bileşen analizi (PCA), biplot"),
-    ("cluster", "Kümeleme ile domain (k-ortalama)"),
+    ("cluster", "Kümeleme ile domain (k-ortalama, Gauss karışımı)"),
 )
 
 
@@ -122,8 +122,12 @@ class GeochemDialog(QDialog):
         pf.addRow(save_pc)
         left.addWidget(self.pca_group)
 
-        self.cl_group = QGroupBox("Kümeleme (k-ortalama)")
+        self.cl_group = QGroupBox("Kümeleme")
         kf = QFormLayout(self.cl_group)
+        self.cl_method = QComboBox()
+        self.cl_method.addItem("k-ortalama (dirsek, siluet)", "kmeans")
+        self.cl_method.addItem("Gauss karışım modeli (EM, BIC, olasılık)", "gmm")
+        kf.addRow("Yöntem", self.cl_method)
         self.cl_basis = QComboBox()
         self.cl_basis.addItem("clr değerleri", "clr")
         self.cl_basis.addItem("log değerleri", "log")
@@ -196,7 +200,8 @@ class GeochemDialog(QDialog):
         if self.mode.currentData() == "cluster":
             k0, k1 = int(self.k_from.value()), int(self.k_to.value())
             return "geochem-cluster", argparse.Namespace(
-                **common, basis=self.cl_basis.currentData(), k=int(self.k.value()),
+                **common, method=self.cl_method.currentData(),
+                basis=self.cl_basis.currentData(), k=int(self.k.value()),
                 k_range=f"{k0} {k1}" if k0 else None, restarts=int(self.restarts.value()),
                 seed=int(self.seed.value()), out=flags,
             )  # fmt: skip

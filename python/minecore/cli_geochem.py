@@ -1,7 +1,7 @@
 """``minecore geochem-threshold``: anomaly thresholds per element (JK16).
 ``minecore geochem-logratio``: clr / alr log-ratios and the variation matrix.
 ``minecore geochem-pca``: principal components, loadings, scores, biplot.
-``minecore geochem-cluster``: k-means domains with elbow and silhouette (JK26).
+``minecore geochem-cluster``: k-means or Gaussian mixture domains (JK26).
 
 minecore geochem-threshold soils.csv --elements "AU_PPB CU_PPM AS_PPM"
     --sd-k 2 --tukey-k 1.5 --mad-k 3 --percentiles "95 98" --dl-fraction 0.5
@@ -12,6 +12,8 @@ minecore geochem-pca soils.csv --elements "CU ZN PB AS MO" --basis clr
     --components 3 --out scores.csv --table loadings.csv --png biplot.png
 minecore geochem-cluster soils.csv --elements "CU ZN PB AS MO" --k 4
     --k-range "2 8" --restarts 10 --seed 1 --out clusters.csv --png k.png
+minecore geochem-cluster soils.csv --elements "CU ZN PB" --method gmm --k 3
+    --k-range "1 6" --out gmm.csv
 """
 
 from __future__ import annotations
@@ -61,8 +63,10 @@ def add_parsers(commands: Any) -> None:
     _source(km)
     km.add_argument("--basis", choices=cl.BASES, default="clr",
                     help="clr (default), log or logstd (standardised log)")  # fmt: skip
+    km.add_argument("--method", choices=("kmeans", "gmm"), default="kmeans",
+                    help="k-means or Gaussian mixture (EM)")  # fmt: skip
     km.add_argument("--k", type=int, required=True, help="number of clusters")
-    km.add_argument("--k-range", help="scan k from..to for elbow/silhouette, e.g. '2 8'")
+    km.add_argument("--k-range", help="scan k from..to: elbow/silhouette or BIC, e.g. '2 8'")
     km.add_argument("--restarts", type=int, default=10, help="k-means++ restarts")
     km.add_argument("--seed", type=int, default=0, help="random seed (repeatable runs)")
     km.add_argument("--out", help="copy of the samples with a cluster column")
@@ -135,6 +139,20 @@ def _krange(text: str | None) -> range:
 def cluster_command(args: argparse.Namespace, out: TextIO) -> int:
     table = gc.read_geochem(args.samples, _names(args.elements), negative_bdl=args.negative_bdl)
     prep = cl.prepare(table, args.dl_fraction, args.basis)
+    if args.method == "gmm":
+        x = cl.gmm_space(prep)
+        brows = cl.bic_scan(x, _krange(args.k_range), seed=args.seed, restarts=args.restarts)
+        g = cl.gmm(x, args.k, seed=args.seed, restarts=args.restarts)
+        for line in cl.gmm_report(table, prep, g, brows, args.dl_fraction, args.seed):
+            out.write(line + "\n")
+        if args.out:
+            cl.write_gmm_labels(table, prep, g, args.out)
+        if args.table:
+            cl.write_bic(brows, args.table)
+        if args.png:
+            cl.plot_gmm(prep, g, brows, args.png)
+        _write(out, args.out, args.table, args.png)
+        return 0
     rows = cl.scan(prep.data, _krange(args.k_range), restarts=args.restarts, seed=args.seed)
     res = cl.kmeans(prep.data, args.k, restarts=args.restarts, seed=args.seed)
     for line in cl.kmeans_report(table, prep, res, rows, args.dl_fraction, args.seed):
