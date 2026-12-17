@@ -268,6 +268,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "Kümeleri litolojiyle karşılaştır: çapraz tablo, ARI, Cramér V",
         "cluster_compare",
     ),
+    ("NORMALSKOR", "Normal skor dönüşümü ve geri dönüşüm (kuyruk sınırlarıyla)", "normal_score"),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
