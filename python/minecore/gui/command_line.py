@@ -269,6 +269,11 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "cluster_compare",
     ),
     ("NORMALSKOR", "Normal skor dönüşümü ve geri dönüşüm (kuyruk sınırlarıyla)", "normal_score"),
+    (
+        "VARYOLCU",
+        "Variogram ölçüleri: korelogram, pairwise, madogram, kuyu boyunca",
+        "variogram_measures",
+    ),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
