@@ -30,6 +30,7 @@ from minecore import (
     cli_kna,
     cli_modelling,
     cli_monitor,
+    cli_nscore,
     cli_pointcloud,
     cli_qaqc,
     cli_sheets,
@@ -189,6 +190,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one parser tre
     cli_grade.add_parsers(commands)
     cli_explore.add_parsers(commands)
     cli_geochem.add_parsers(commands)
+    cli_nscore.add_parsers(commands)
     cli_kna.add_parsers(commands)
     cli_geotech.add_parsers(commands)
     _add_run_parser(commands)
@@ -427,6 +429,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
         **cli_grade.HANDLERS,
         **cli_explore.HANDLERS,
         **cli_geochem.HANDLERS,
+        **cli_nscore.HANDLERS,
         **cli_kna.HANDLERS,
         **cli_geotech.HANDLERS,
     }
