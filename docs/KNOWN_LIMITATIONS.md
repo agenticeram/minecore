@@ -842,3 +842,11 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   not a variable, so clusters can be spatially scattered.
 - k-means assumes round clusters of similar spread in the chosen basis.
 - Silhouette over k is computed on at most 5000 samples (seeded subset).
+
+## Variogram tools (catalogue JK28, partial)
+- Not yet: interactive model fitting on the new measures, cross
+  variograms and linear model of coregionalisation, indicator variograms.
+- Pair sets above `max_pairs` (default 5 million) are a seeded random
+  subset, so very large files give slightly sampling-dependent values.
+- The variogram map bins offsets to the nearest cell; there is no angular
+  tolerance inside a cell.

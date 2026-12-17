@@ -14,7 +14,20 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-16 (latest): domain modelling by clustering, catalogue JK26,
+- 2026-12-17 (latest): variogram tools, catalogue JK28 (partial), three
+  PRs from the daily run. `estimation.nscore`: normal score transform
+  (weighted Hazen, tie averaging) with table and back-transform with
+  linear tails (CLI `nscore`, `backtr`). `estimation.vgmeasures`:
+  directional semivariogram, correlogram, pairwise relative and madogram
+  with azimuth/dip/tolerance/bandwidth and down-hole option (CLI
+  `variogram`). `estimation.vgmap`: variogram map in a horizontal or
+  vertical plane with slab thickness, direction scan for greatest and
+  least continuity (CLI `variogram-map`). Menu Kestirim > "Normal skor
+  ...", "Variogram ölçüleri...", "Variogram haritası..."; command words
+  NORMALSKOR, VARYOLCU, VARYHARITA. Still open in JK28: interactive
+  model fitting on these measures, cross variograms/LMC, indicator
+  variograms. Next: rest of JK28, JK29, JK25 LVA.
+- 2026-12-16: domain modelling by clustering, catalogue JK26,
   three PRs from the daily run. `minecore.cluster`: clr/log/standardised
   log basis from `minecore.geochem`; k-means++ (user seed and restarts,
   clusters numbered by size) with inertia and silhouette over a k range;
