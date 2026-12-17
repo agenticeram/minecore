@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "current_milestone": "P1",
   "milestones": [
     {
@@ -374,6 +374,10 @@
     {
       "id": "JK26",
       "state": "SUBMITTED: domain modelling by clustering (k-means++ with elbow/silhouette, full-covariance Gaussian mixture by EM with BIC and posteriors, comparison with the lithology log: contingency table, majority mapping, ARI, Cramer's V); three PRs, 2026-12-16"
+    },
+    {
+      "id": "JK28",
+      "state": "SUBMITTED (partial): normal score transform and back-transform with tails, semivariogram/correlogram/pairwise/madogram by direction, variogram map with direction scan; open: interactive fitting, cross variograms/LMC, indicator variograms; three PRs, 2026-12-17"
     },
     {
       "id": "JK30",

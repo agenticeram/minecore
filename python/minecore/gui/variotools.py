@@ -38,6 +38,7 @@ MODES = (
     ("nscore", "Normal skor dönüşümü"),
     ("backtr", "Normal skordan geri dönüşüm"),
     ("variogram", "Deneysel variogram (korelogram, pairwise, madogram, kuyu boyunca)"),
+    ("map", "Variogram haritası ve en sürekli yön"),
 )
 MEASURE_TEXT = {
     "semivariogram": "Yarı-variogram",
@@ -130,6 +131,25 @@ class VarioToolsDialog(QDialog):
         vf.addRow("Açı toleransı", self.tol)
         vf.addRow("Bant genişliği", self.band)
         lay.addWidget(self.vg_group)
+
+        self.map_group = QGroupBox("Variogram haritası")
+        mf = QFormLayout(self.map_group)
+        self.cell = _spin(10.0, 0.001, 1e5, 1.0, 3)
+        self.ncells = _spin(10, 1, 100, 1, 0)
+        self.vertical = QLineEdit()
+        self.vertical.setPlaceholderText("boş: yatay düzlem; sayı: bu azimutta düşey düzlem")
+        self.thickness = QLineEdit()
+        self.thickness.setPlaceholderText("boş: sınır yok")
+        self.step = _spin(15.0, 1.0, 90.0, 5.0, 1)
+        self.search_lag = _spin(0.0, 0.0, 1e5, 1.0, 3)
+        self.search_lag.setToolTip("Yön araması için adım. 0: arama yok")
+        mf.addRow("Hücre boyu", self.cell)
+        mf.addRow("Her yöne hücre sayısı", self.ncells)
+        mf.addRow("Düzlem", self.vertical)
+        mf.addRow("Düzleme en çok uzaklık", self.thickness)
+        mf.addRow("Yön araması adımı (lag, 0: yok)", self.search_lag)
+        mf.addRow("Azimut aralığı, derece", self.step)
+        lay.addWidget(self.map_group)
         self.image = QLabel()
         self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._png = Path(tempfile.gettempdir()) / "minecore_variogram.png"
@@ -150,8 +170,12 @@ class VarioToolsDialog(QDialog):
         key = self.mode.currentData()
         self.ns_group.setVisible(key == "nscore")
         self.bt_group.setVisible(key == "backtr")
-        self.vg_group.setVisible(key == "variogram")
-        self.table.setEnabled(key != "variogram")
+        self.vg_group.setVisible(key in {"variogram", "map"})
+        self.map_group.setVisible(key == "map")
+        for w in (self.hole, self.downhole, self.measure, self.lag, self.nlags, self.azimuth,
+                  self.dip):  # fmt: skip
+            w.setEnabled(key == "variogram")
+        self.table.setEnabled(key not in {"variogram", "map"})
 
     def _pick(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Veri", "", "CSV (*.csv *.txt)")
@@ -167,6 +191,18 @@ class VarioToolsDialog(QDialog):
     def args(self, out_path: str, table_path: str | None = None) -> tuple[str, argparse.Namespace]:
         if not self.file.text():
             raise ValueError("Veri dosyasını seçin.")
+        if self.mode.currentData() == "map":
+            names = self.xyz.text().split()
+            if len(names) != 3 or not self.vg_grade.text().strip():
+                raise ValueError("Tenör sütununu ve üç koordinat sütununu yazın.")
+            return "variogram-map", argparse.Namespace(
+                samples=self.file.text(), grade=self.vg_grade.text().strip(), x=names[0],
+                y=names[1], z=names[2], cell=self.cell.value(), ncells=int(self.ncells.value()),
+                vertical=_float(self.vertical.text()), thickness=_float(self.thickness.text()),
+                search_lag=self.search_lag.value() or None, search_nlags=5,
+                step=self.step.value(), tolerance=self.tol.value(),
+                bandwidth=_float(self.band.text()), table=out_path or None, png=str(self._png),
+            )  # fmt: skip
         if self.mode.currentData() == "variogram":
             names = self.xyz.text().split()
             if len(names) != 3 or not self.vg_grade.text().strip():
@@ -197,7 +233,7 @@ class VarioToolsDialog(QDialog):
         )  # fmt: skip
 
     def run(self) -> None:
-        if self.mode.currentData() == "variogram":
+        if self.mode.currentData() in {"variogram", "map"}:
             try:
                 command, args = self.args("")
                 buf = io.StringIO()
