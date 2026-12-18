@@ -431,6 +431,7 @@ class MainWindow(QMainWindow):
         action(bm, "Variogram ölçüleri: korelogram, pairwise, madogram, kuyu boyunca...",
                self.variogram_measures)  # fmt: skip
         action(bm, "Variogram haritası ve en sürekli yön...", self.variogram_map)
+        action(bm, "İndikatör variogramları...", self.variogram_indicator)
         action(bm, "Kriging komşuluk analizi (KNA): KE, SoR, negatif ağırlık...", self.kna)
         action(bm, "Tenör kestirimi (NN / IDW / Kriging)...", self.estimate)
         action(bm, "Kestirim doğrulama (swath, çapraz doğrulama)...", self.validate_estimate)
@@ -1781,6 +1782,11 @@ class MainWindow(QMainWindow):
         from minecore.gui.variotools import VarioToolsDialog  # noqa: PLC0415
 
         VarioToolsDialog(self, "map").exec()
+
+    def variogram_indicator(self) -> None:
+        from minecore.gui.variotools import VarioToolsDialog  # noqa: PLC0415
+
+        VarioToolsDialog(self, "indicator").exec()
 
     def density(self) -> None:
         from minecore.gui.density import DensityDialog  # noqa: PLC0415

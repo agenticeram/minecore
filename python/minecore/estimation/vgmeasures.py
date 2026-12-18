@@ -56,6 +56,40 @@ def _pairs(xyz: np.ndarray, holes: np.ndarray | None, max_pairs: int,
     return i[keep], j[keep]
 
 
+def lag_pairs(  # noqa: PLR0913
+    p: np.ndarray,
+    lag: float,
+    nlags: int,
+    *,
+    azimuth: float | None = None,
+    dip: float = 0.0,
+    tolerance_deg: float = 22.5,
+    bandwidth: float | None = None,
+    holes: np.ndarray | None = None,
+    max_pairs: int = 5_000_000,
+    seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Pairs (i, j) of the points ``p`` in lag classes 1..nlags: returns
+    i, j, distance and lag class k, after the direction, bandwidth and
+    same-hole filters. Shared by every experimental measure."""
+    i, j = _pairs(p, holes, max_pairs, seed)
+    h = p[j] - p[i]
+    d = np.linalg.norm(h, axis=1)
+    if azimuth is not None:
+        az, dp = math.radians(azimuth), math.radians(dip)
+        u = np.array([math.sin(az) * math.cos(dp), math.cos(az) * math.cos(dp), -math.sin(dp)])
+        along = np.abs(h @ u)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            cosine = along / d
+        keep = (d > 0) & (cosine >= math.cos(math.radians(tolerance_deg)))
+        if bandwidth is not None:
+            keep &= np.sqrt(np.maximum(d**2 - along**2, 0.0)) <= bandwidth
+        i, j, d = i[keep], j[keep], d[keep]
+    k = np.floor(d / lag + 0.5).astype(np.int64)
+    keep = (k >= 1) & (k <= nlags)
+    return i[keep], j[keep], d[keep], k[keep]
+
+
 def measured(  # noqa: PLR0913
     xyz: np.ndarray,
     values: np.ndarray,
@@ -76,25 +110,14 @@ def measured(  # noqa: PLR0913
     if not (lag > 0 and nlags > 0):
         raise EstimationError("lag must be > 0 and nlags >= 1")
     ok = np.isfinite(values) & np.isfinite(xyz).all(axis=1)
-    p, v = xyz[ok], values[ok]
+    v = values[ok]
     if v.size < 2:
         raise EstimationError("a variogram needs at least two samples")
-    i, j = _pairs(p, None if holes is None else np.asarray(holes)[ok], max_pairs, seed)
-    h = p[j] - p[i]
-    d = np.linalg.norm(h, axis=1)
-    if azimuth is not None:
-        az, dp = math.radians(azimuth), math.radians(dip)
-        u = np.array([math.sin(az) * math.cos(dp), math.cos(az) * math.cos(dp), -math.sin(dp)])
-        along = np.abs(h @ u)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            cosine = along / d
-        keep = (d > 0) & (cosine >= math.cos(math.radians(tolerance_deg)))
-        if bandwidth is not None:
-            keep &= np.sqrt(np.maximum(d**2 - along**2, 0.0)) <= bandwidth
-        i, j, d = i[keep], j[keep], d[keep]
-    k = np.floor(d / lag + 0.5).astype(np.int64)
-    keep = (k >= 1) & (k <= nlags)
-    i, j, d, k = i[keep], j[keep], d[keep], k[keep]
+    i, j, d, k = lag_pairs(
+        xyz[ok], lag, nlags, azimuth=azimuth, dip=dip, tolerance_deg=tolerance_deg,
+        bandwidth=bandwidth, holes=None if holes is None else np.asarray(holes)[ok],
+        max_pairs=max_pairs, seed=seed,
+    )  # fmt: skip
     a, b = v[i], v[j]
     if measure == "pairwise":
         s = a + b
