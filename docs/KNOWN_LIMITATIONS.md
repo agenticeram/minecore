@@ -844,8 +844,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
 - Silhouette over k is computed on at most 5000 samples (seeded subset).
 
 ## Variogram tools (catalogue JK28, partial)
-- Not yet: interactive model fitting on the new measures, cross
-  variograms and linear model of coregionalisation, indicator variograms.
+- Not yet: interactive model fitting with live curves on the measures;
+  the LMC fits only the sills (structure types and ranges are inputs).
+- Cross variograms and the LMC use isotopic samples only (every variable
+  present); heterotopic data and pseudo-cross variograms are not handled.
+- The LMC is fitted to one experimental direction at a time; for an
+  anisotropic model the ranges come from the user's ellipsoid.
+- Cokriging with the fitted LMC is not implemented yet (catalogue JK29).
 - Pair sets above `max_pairs` (default 5 million) are a seeded random
   subset, so very large files give slightly sampling-dependent values.
 - The variogram map bins offsets to the nearest cell; there is no angular

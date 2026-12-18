@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "current_milestone": "P1",
   "milestones": [
     {
@@ -377,7 +377,7 @@
     },
     {
       "id": "JK28",
-      "state": "SUBMITTED (partial): normal score transform and back-transform with tails, semivariogram/correlogram/pairwise/madogram by direction, variogram map with direction scan; open: interactive fitting, cross variograms/LMC, indicator variograms; three PRs, 2026-12-17"
+      "state": "SUBMITTED (partial): normal score transform and back-transform with tails, semivariogram/correlogram/pairwise/madogram by direction, variogram map with direction scan (2026-12-17); indicator variograms, direct/cross variograms with codispersion, LMC fit by Goulard-Voltz (2026-12-18); open: interactive fitting with live curves"
     },
     {
       "id": "JK30",
