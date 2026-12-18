@@ -1,6 +1,7 @@
 """Variography tools dialog (JK28): normal score transform and back-
-transform, experimental variogram measures. Runs ``minecore nscore`` /
-``backtr`` / ``variogram``; tail limits, lags and tolerances are user
+transform, experimental variogram measures, variogram map, indicator
+variograms. Runs ``minecore nscore`` / ``backtr`` / ``variogram`` /
+``variogram-map`` / ``variogram-indicator``; tail limits, lags and tolerances are user
 inputs (empty = not used)."""
 
 from __future__ import annotations
@@ -39,7 +40,9 @@ MODES = (
     ("backtr", "Normal skordan geri dönüşüm"),
     ("variogram", "Deneysel variogram (korelogram, pairwise, madogram, kuyu boyunca)"),
     ("map", "Variogram haritası ve en sürekli yön"),
+    ("indicator", "İndikatör variogramları (eşik / yüzdelik)"),
 )
+VARIO_MODES = {"variogram", "map", "indicator"}
 MEASURE_TEXT = {
     "semivariogram": "Yarı-variogram",
     "correlogram": "Korelogram (1 - rho)",
@@ -132,6 +135,17 @@ class VarioToolsDialog(QDialog):
         vf.addRow("Bant genişliği", self.band)
         lay.addWidget(self.vg_group)
 
+        self.ind_group = QGroupBox("İndikatör eşikleri")
+        inf = QFormLayout(self.ind_group)
+        self.cut_kind = QComboBox()
+        self.cut_kind.addItem("Veri yüzdelikleri (0-1)", "quantiles")
+        self.cut_kind.addItem("Tenör eşikleri", "cutoffs")
+        self.cuts = QLineEdit("0.25, 0.5, 0.75, 0.9")
+        self.cuts.setToolTip("Virgülle ayrılmış değerler")
+        inf.addRow("Eşik türü", self.cut_kind)
+        inf.addRow("Eşikler", self.cuts)
+        lay.addWidget(self.ind_group)
+
         self.map_group = QGroupBox("Variogram haritası")
         mf = QFormLayout(self.map_group)
         self.cell = _spin(10.0, 0.001, 1e5, 1.0, 3)
@@ -170,12 +184,13 @@ class VarioToolsDialog(QDialog):
         key = self.mode.currentData()
         self.ns_group.setVisible(key == "nscore")
         self.bt_group.setVisible(key == "backtr")
-        self.vg_group.setVisible(key in {"variogram", "map"})
+        self.vg_group.setVisible(key in VARIO_MODES)
         self.map_group.setVisible(key == "map")
-        for w in (self.hole, self.downhole, self.measure, self.lag, self.nlags, self.azimuth,
-                  self.dip):  # fmt: skip
-            w.setEnabled(key == "variogram")
-        self.table.setEnabled(key not in {"variogram", "map"})
+        self.ind_group.setVisible(key == "indicator")
+        for w in (self.hole, self.downhole, self.lag, self.nlags, self.azimuth, self.dip):
+            w.setEnabled(key in {"variogram", "indicator"})
+        self.measure.setEnabled(key == "variogram")
+        self.table.setEnabled(key not in VARIO_MODES)
 
     def _pick(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Veri", "", "CSV (*.csv *.txt)")
@@ -202,6 +217,24 @@ class VarioToolsDialog(QDialog):
                 search_lag=self.search_lag.value() or None, search_nlags=5,
                 step=self.step.value(), tolerance=self.tol.value(),
                 bandwidth=_float(self.band.text()), table=out_path or None, png=str(self._png),
+            )  # fmt: skip
+        if self.mode.currentData() == "indicator":
+            names = self.xyz.text().split()
+            if len(names) != 3 or not self.vg_grade.text().strip():
+                raise ValueError("Tenör sütununu ve üç koordinat sütununu yazın.")
+            if not self.cuts.text().strip():
+                raise ValueError("En az bir eşik yazın.")
+            kind = self.cut_kind.currentData()
+            return "variogram-indicator", argparse.Namespace(
+                samples=self.file.text(), grade=self.vg_grade.text().strip(), x=names[0],
+                y=names[1], z=names[2], hole=self.hole.text().strip() or None,
+                downhole=self.downhole.isChecked(),
+                quantiles=self.cuts.text() if kind == "quantiles" else None,
+                cutoffs=self.cuts.text() if kind == "cutoffs" else None,
+                lag=self.lag.value(), nlags=int(self.nlags.value()),
+                azimuth=_float(self.azimuth.text()), dip=self.dip.value(),
+                tolerance=self.tol.value(), bandwidth=_float(self.band.text()),
+                table=out_path or None, png=str(self._png),
             )  # fmt: skip
         if self.mode.currentData() == "variogram":
             names = self.xyz.text().split()
@@ -233,7 +266,7 @@ class VarioToolsDialog(QDialog):
         )  # fmt: skip
 
     def run(self) -> None:
-        if self.mode.currentData() in {"variogram", "map"}:
+        if self.mode.currentData() in VARIO_MODES:
             try:
                 command, args = self.args("")
                 buf = io.StringIO()

@@ -5,6 +5,11 @@ minecore variogram composites.csv --grade AU --x X --y Y --z Z
     --measure correlogram --lag 10 --nlags 12 --azimuth 45 --dip 0
     --tolerance 22.5 --bandwidth 20 --table v.csv --png v.png
 minecore variogram composites.csv --grade AU --hole BHID --downhole --lag 2 --nlags 10
+``minecore variogram-indicator``: indicator variograms at grade or quantile
+cutoffs.
+
+minecore variogram-indicator composites.csv --grade AU --quantiles 0.25,0.5,0.75,0.9
+    --lag 10 --nlags 12 --azimuth 45 --png iv.png
 ``minecore variogram-map``: variogram map in a plane and the direction of
 greatest continuity.
 
@@ -21,29 +26,42 @@ from typing import Any, TextIO
 import numpy as np
 
 from minecore.contact import _col, _read, _value
+from minecore.estimation import indicator_vg as ivg
 from minecore.estimation import vgmap
 from minecore.estimation import vgmeasures as vm
 from minecore.estimation.variogram import EstimationError
 
 
+def _pair_options(p: Any, grade_help: str) -> None:
+    """Sample file, columns and pair selection shared by the variogram commands."""
+    p.add_argument("samples", help="CSV with x, y, z and a grade column")
+    p.add_argument("--grade", required=True, help=grade_help)
+    p.add_argument("--x", default="x", help="x (east) column")
+    p.add_argument("--y", default="y", help="y (north) column")
+    p.add_argument("--z", default="z", help="z (elevation) column")
+    p.add_argument("--hole", help="hole column (needed for --downhole)")
+    p.add_argument("--downhole", action="store_true", help="pairs within the same hole only")
+    p.add_argument("--lag", type=float, required=True, help="lag spacing")
+    p.add_argument("--nlags", type=int, required=True, help="number of lags")
+    p.add_argument("--azimuth", type=float, help="direction azimuth (none: omnidirectional)")
+    p.add_argument("--dip", type=float, default=0.0, help="direction dip, degrees down")
+    p.add_argument("--tolerance", type=float, default=22.5, help="angular tolerance, degrees")
+    p.add_argument("--bandwidth", type=float, help="maximum distance from the direction line")
+
+
 def add_parsers(commands: Any) -> None:
     v = commands.add_parser("variogram", help="experimental variogram from a CSV")
-    v.add_argument("samples", help="CSV with x, y, z and a grade column")
-    v.add_argument("--grade", required=True, help="grade (or normal score) column")
-    v.add_argument("--x", default="x", help="x (east) column")
-    v.add_argument("--y", default="y", help="y (north) column")
-    v.add_argument("--z", default="z", help="z (elevation) column")
-    v.add_argument("--hole", help="hole column (needed for --downhole)")
-    v.add_argument("--downhole", action="store_true", help="pairs within the same hole only")
+    _pair_options(v, "grade (or normal score) column")
     v.add_argument("--measure", choices=vm.MEASURES, default="semivariogram")
-    v.add_argument("--lag", type=float, required=True, help="lag spacing")
-    v.add_argument("--nlags", type=int, required=True, help="number of lags")
-    v.add_argument("--azimuth", type=float, help="direction azimuth (none: omnidirectional)")
-    v.add_argument("--dip", type=float, default=0.0, help="direction dip, degrees down")
-    v.add_argument("--tolerance", type=float, default=22.5, help="angular tolerance, degrees")
-    v.add_argument("--bandwidth", type=float, help="maximum distance from the direction line")
     v.add_argument("--table", help="write the variogram table (CSV)")
     v.add_argument("--png", help="write the plot")
+    iv = commands.add_parser("variogram-indicator", help="indicator variograms at cutoffs")
+    _pair_options(iv, "grade column")
+    cut = iv.add_mutually_exclusive_group(required=True)
+    cut.add_argument("--cutoffs", help="grade cutoffs, comma separated")
+    cut.add_argument("--quantiles", help="cutoffs at these data quantiles, e.g. 0.25,0.5,0.9")
+    iv.add_argument("--table", help="write the variograms (CSV, one row per cutoff and lag)")
+    iv.add_argument("--png", help="write the plot")
     m = commands.add_parser("variogram-map", help="variogram map and direction search")
     m.add_argument("samples", help="CSV with x, y, z and a grade column")
     m.add_argument("--grade", required=True, help="grade (or normal score) column")
@@ -71,7 +89,7 @@ def _col_values(head: list[str], rows: list[list[str]], name: str, path: str) ->
     return np.array([_value(r[i]) if i < len(r) else math.nan for r in rows])
 
 
-def variogram_command(args: argparse.Namespace, out: TextIO) -> int:
+def _samples(args: argparse.Namespace) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     head, rows = _read(args.samples)
     xyz = np.column_stack([_col_values(head, rows, c, args.samples)
                            for c in (args.x, args.y, args.z)])  # fmt: skip
@@ -83,9 +101,10 @@ def variogram_command(args: argparse.Namespace, out: TextIO) -> int:
         ih = _col(head, args.hole, args.hole, args.samples)
         _, holes = np.unique([r[ih].strip() if ih < len(r) else "" for r in rows],
                              return_inverse=True)  # fmt: skip
-    res = vm.measured(xyz, v, args.lag, args.nlags, measure=args.measure, azimuth=args.azimuth,
-                      dip=args.dip, tolerance_deg=args.tolerance, bandwidth=args.bandwidth,
-                      holes=holes)  # fmt: skip
+    return xyz, v, holes
+
+
+def _label(args: argparse.Namespace) -> str:
     if args.azimuth is None:
         label = "omnidirectional"
     else:
@@ -94,15 +113,56 @@ def variogram_command(args: argparse.Namespace, out: TextIO) -> int:
             label += f" band {args.bandwidth:g}"
     if args.downhole:
         label += ", downhole"
+    return label
+
+
+def _wrote(args: argparse.Namespace, out: TextIO) -> None:
+    for path in (args.table, args.png):
+        if path:
+            out.write(f"wrote {path}\n")
+
+
+def _numbers(text: str, what: str) -> list[float]:
+    try:
+        return [float(t) for t in text.replace(";", ",").split(",") if t.strip()]
+    except ValueError as exc:
+        raise EstimationError(f"{what}: give numbers separated by commas") from exc
+
+
+def variogram_command(args: argparse.Namespace, out: TextIO) -> int:
+    xyz, v, holes = _samples(args)
+    res = vm.measured(xyz, v, args.lag, args.nlags, measure=args.measure, azimuth=args.azimuth,
+                      dip=args.dip, tolerance_deg=args.tolerance, bandwidth=args.bandwidth,
+                      holes=holes)  # fmt: skip
+    label = _label(args)
     for line in vm.report(res, label):
         out.write(line + "\n")
     if args.table:
         vm.write_table(res, args.table)
     if args.png:
         vm.plot(res, args.png, label)
-    for path in (args.table, args.png):
-        if path:
-            out.write(f"wrote {path}\n")
+    _wrote(args, out)
+    return 0
+
+
+def variogram_indicator_command(args: argparse.Namespace, out: TextIO) -> int:
+    xyz, v, holes = _samples(args)
+    if args.quantiles:
+        cutoffs = ivg.quantile_cutoffs(v, _numbers(args.quantiles, "--quantiles"))
+    else:
+        cutoffs = np.array(_numbers(args.cutoffs, "--cutoffs"))
+    res = ivg.indicator_variograms(
+        xyz, v, cutoffs, args.lag, args.nlags, azimuth=args.azimuth, dip=args.dip,
+        tolerance_deg=args.tolerance, bandwidth=args.bandwidth, holes=holes,
+    )  # fmt: skip
+    label = _label(args)
+    for line in ivg.report(res, label):
+        out.write(line + "\n")
+    if args.table:
+        ivg.write_table(res, args.table)
+    if args.png:
+        ivg.plot(res, args.png, label)
+    _wrote(args, out)
     return 0
 
 
@@ -131,4 +191,8 @@ def variogram_map_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
-HANDLERS = {"variogram": variogram_command, "variogram-map": variogram_map_command}
+HANDLERS = {
+    "variogram": variogram_command,
+    "variogram-indicator": variogram_indicator_command,
+    "variogram-map": variogram_map_command,
+}

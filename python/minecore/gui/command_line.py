@@ -275,6 +275,7 @@ WORKBENCH_COMMANDS: tuple[tuple[str, str, str], ...] = (
         "variogram_measures",
     ),
     ("VARYHARITA", "Variogram haritası (yatay / düşey düzlem), en sürekli yön", "variogram_map"),
+    ("INDVARYOGRAM", "İndikatör variogramları (tenör / yüzdelik eşikleri)", "variogram_indicator"),
     ("YOGUNLUK", "Yoğunluk: ölçüm indirgeme, alan istatistiği, regresyon, blok atama", "density"),
     ("INKLINOMETRE", "İnklinometre yer değiştirme profilleri ve kayma zonları", "inclinometer"),
     ("SEVIZLEME", "Şev izleme: prizma/GNSS yer değiştirme, hız, ters hız, TARP", "slope_monitor"),
