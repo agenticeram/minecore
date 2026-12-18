@@ -1,8 +1,8 @@
 """Variography tools dialog (JK28): normal score transform and back-
 transform, experimental variogram measures, variogram map, indicator
-variograms, direct and cross variograms. Runs ``minecore nscore`` /
+variograms, direct and cross variograms, LMC fit. Runs ``minecore nscore`` /
 ``backtr`` / ``variogram`` / ``variogram-map`` / ``variogram-indicator`` /
-``variogram-cross``; tail limits, lags and tolerances are user inputs
+``variogram-cross`` / ``variogram-lmc``; tail limits, lags and tolerances are user inputs
 (empty = not used)."""
 
 from __future__ import annotations
@@ -43,8 +43,10 @@ MODES = (
     ("map", "Variogram haritası ve en sürekli yön"),
     ("indicator", "İndikatör variogramları (eşik / yüzdelik)"),
     ("cross", "Doğrudan ve çapraz variogramlar (birden çok değişken)"),
+    ("lmc", "Çok değişkenli model uydurma (LMC, Goulard-Voltz)"),
 )
-VARIO_MODES = {"variogram", "map", "indicator", "cross"}
+VARIO_MODES = {"variogram", "map", "indicator", "cross", "lmc"}
+MULTI_MODES = {"cross", "lmc"}
 MEASURE_TEXT = {
     "semivariogram": "Yarı-variogram",
     "correlogram": "Korelogram (1 - rho)",
@@ -149,6 +151,21 @@ class VarioToolsDialog(QDialog):
         inf.addRow("Eşikler", self.cuts)
         lay.addWidget(self.ind_group)
 
+        self.lmc_group = QGroupBox("Ortak bölgeselleşme modeli (LMC)")
+        lf = QFormLayout(self.lmc_group)
+        self.structures = QLineEdit("nugget; spherical:50; spherical:200")
+        self.structures.setToolTip(
+            "Noktalı virgülle yapılar: nugget, spherical:menzil, exponential:büyük/orta/küçük"
+        )
+        self.model_angles = QLineEdit("0 0 0")
+        self.model_angles.setToolTip("Elipsoid azimut, dalım, rake (derece)")
+        self.lmc_json = QLineEdit()
+        self.lmc_json.setPlaceholderText("boş: model kaydedilmez; ör. lmc.json")
+        lf.addRow("Yapılar", self.structures)
+        lf.addRow("Elipsoid açıları", self.model_angles)
+        lf.addRow("Model dosyası (JSON)", self.lmc_json)
+        lay.addWidget(self.lmc_group)
+
         self.map_group = QGroupBox("Variogram haritası")
         mf = QFormLayout(self.map_group)
         self.cell = _spin(10.0, 0.001, 1e5, 1.0, 3)
@@ -190,8 +207,9 @@ class VarioToolsDialog(QDialog):
         self.vg_group.setVisible(key in VARIO_MODES)
         self.map_group.setVisible(key == "map")
         self.ind_group.setVisible(key == "indicator")
+        self.lmc_group.setVisible(key == "lmc")
         for w in (self.hole, self.downhole, self.lag, self.nlags, self.azimuth, self.dip):
-            w.setEnabled(key in {"variogram", "indicator", "cross"})
+            w.setEnabled(key in {"variogram", "indicator", "cross", "lmc"})
         self.measure.setEnabled(key == "variogram")
         self.table.setEnabled(key not in VARIO_MODES)
 
@@ -206,9 +224,7 @@ class VarioToolsDialog(QDialog):
         if path:
             self.table.setText(path)
 
-    def args(  # noqa: PLR0912 - one branch per mode
-        self, out_path: str, table_path: str | None = None
-    ) -> tuple[str, argparse.Namespace]:
+    def args(self, out_path: str, table_path: str | None = None) -> tuple[str, argparse.Namespace]:
         if not self.file.text():
             raise ValueError("Veri dosyasını seçin.")
         if self.mode.currentData() == "map":
@@ -223,19 +239,8 @@ class VarioToolsDialog(QDialog):
                 step=self.step.value(), tolerance=self.tol.value(),
                 bandwidth=_float(self.band.text()), table=out_path or None, png=str(self._png),
             )  # fmt: skip
-        if self.mode.currentData() == "cross":
-            names = self.xyz.text().split()
-            grades = [g for g in self.vg_grade.text().replace(";", ",").split(",") if g.strip()]
-            if len(names) != 3 or len(grades) < 2:
-                raise ValueError("Virgülle en az iki tenör sütunu ve üç koordinat sütunu yazın.")
-            return "variogram-cross", argparse.Namespace(
-                samples=self.file.text(), grades=",".join(g.strip() for g in grades),
-                x=names[0], y=names[1], z=names[2], hole=self.hole.text().strip() or None,
-                downhole=self.downhole.isChecked(), lag=self.lag.value(),
-                nlags=int(self.nlags.value()), azimuth=_float(self.azimuth.text()),
-                dip=self.dip.value(), tolerance=self.tol.value(),
-                bandwidth=_float(self.band.text()), table=out_path or None, png=str(self._png),
-            )  # fmt: skip
+        if self.mode.currentData() in MULTI_MODES:
+            return self._multi_args(out_path)
         if self.mode.currentData() == "indicator":
             names = self.xyz.text().split()
             if len(names) != 3 or not self.vg_grade.text().strip():
@@ -282,6 +287,36 @@ class VarioToolsDialog(QDialog):
             table=self.table.text().strip(), zmin=_float(self.zmin.text()),
             zmax=_float(self.zmax.text()), out=out_path,
         )  # fmt: skip
+
+    def _multi_args(self, out_path: str) -> tuple[str, argparse.Namespace]:
+        names = self.xyz.text().split()
+        grades = [g for g in self.vg_grade.text().replace(";", ",").split(",") if g.strip()]
+        if len(names) != 3 or len(grades) < 2:
+            raise ValueError("Virgülle en az iki tenör sütunu ve üç koordinat sütunu yazın.")
+        ns = argparse.Namespace(
+            samples=self.file.text(), grades=",".join(g.strip() for g in grades),
+            x=names[0], y=names[1], z=names[2], hole=self.hole.text().strip() or None,
+            downhole=self.downhole.isChecked(), lag=self.lag.value(),
+            nlags=int(self.nlags.value()), azimuth=_float(self.azimuth.text()),
+            dip=self.dip.value(), tolerance=self.tol.value(),
+            bandwidth=_float(self.band.text()), png=str(self._png),
+        )  # fmt: skip
+        if self.mode.currentData() == "cross":
+            ns.table = out_path or None
+            return "variogram-cross", ns
+        structures = [t.strip() for t in self.structures.text().split(";") if t.strip()]
+        if not structures:
+            raise ValueError("En az bir yapı yazın, ör. nugget; spherical:50")
+        try:
+            angles = [float(t.replace(",", ".")) for t in self.model_angles.text().split()]
+        except ValueError as exc:
+            raise ValueError("Elipsoid açıları: üç sayı yazın (azimut dalım rake).") from exc
+        if len(angles) != 3:
+            raise ValueError("Elipsoid açıları: üç sayı yazın (azimut dalım rake).")
+        ns.structure = structures
+        ns.model_azimuth, ns.model_dip, ns.model_rake = angles
+        ns.json = self.lmc_json.text().strip() or None
+        return "variogram-lmc", ns
 
     def run(self) -> None:
         if self.mode.currentData() in VARIO_MODES:

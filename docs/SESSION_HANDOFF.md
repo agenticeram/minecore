@@ -14,7 +14,19 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-17 (latest): variogram tools, catalogue JK28 (partial), three
+- 2026-12-18 (latest): more JK28 variography, three PRs from the daily
+  run. `estimation.indicator_vg`: indicator variograms at grade or
+  quantile cutoffs with p(1-p) sills and standardised curves (CLI
+  `variogram-indicator`). `estimation.crossvg`: matrix of direct and
+  cross variograms for isotopic samples with codispersion (CLI
+  `variogram-cross`). `estimation.lmc`: linear model of coregionalisation
+  fitted by Goulard-Voltz with PSD projection, user structure types and
+  (anisotropic) ranges, JSON plus one direct model per variable for
+  kriging/KNA (CLI `variogram-lmc`). `vgmeasures.lag_pairs` is the shared
+  pair selection. Menu Kestirim (three entries), command words
+  INDVARYOGRAM, CAPRAZVARY, LMC. Still open in JK28: interactive
+  model fitting with live curves; cokriging itself is JK29.
+- 2026-12-17: variogram tools, catalogue JK28 (partial), three
   PRs from the daily run. `estimation.nscore`: normal score transform
   (weighted Hazen, tie averaging) with table and back-transform with
   linear tails (CLI `nscore`, `backtr`). `estimation.vgmeasures`:

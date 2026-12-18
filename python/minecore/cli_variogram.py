@@ -14,6 +14,12 @@ minecore variogram-indicator composites.csv --grade AU --quantiles 0.25,0.5,0.75
 columns (isotopic samples).
 
 minecore variogram-cross composites.csv --grades AU,CU --lag 10 --nlags 12 --png cv.png
+``minecore variogram-lmc``: linear model of coregionalisation fitted to the
+direct and cross variograms (Goulard-Voltz); structure ranges are inputs.
+
+minecore variogram-lmc composites.csv --grades AU,CU --lag 10 --nlags 12
+    --structure nugget --structure spherical:40 --structure spherical:150
+    --json lmc.json --png lmc.png
 ``minecore variogram-map``: variogram map in a plane and the direction of
 greatest continuity.
 
@@ -30,7 +36,7 @@ from typing import Any, TextIO
 import numpy as np
 
 from minecore.contact import _col, _read, _value
-from minecore.estimation import crossvg, vgmap
+from minecore.estimation import crossvg, lmc, vgmap
 from minecore.estimation import indicator_vg as ivg
 from minecore.estimation import vgmeasures as vm
 from minecore.estimation.variogram import EstimationError
@@ -73,6 +79,16 @@ def add_parsers(commands: Any) -> None:
     _pair_options(cv, None)
     cv.add_argument("--table", help="write the variograms (CSV, one row per pair and lag)")
     cv.add_argument("--png", help="write the plot matrix")
+    lm = commands.add_parser("variogram-lmc", help="fit a linear model of coregionalisation")
+    _pair_options(lm, None)
+    lm.add_argument("--structure", action="append", required=True,
+                    help="nugget, or type:range or type:major/semi/minor "
+                    "(spherical, exponential, gaussian); repeat per structure")  # fmt: skip
+    lm.add_argument("--model-azimuth", type=float, default=0.0, help="ellipsoid azimuth")
+    lm.add_argument("--model-dip", type=float, default=0.0, help="ellipsoid dip")
+    lm.add_argument("--model-rake", type=float, default=0.0, help="ellipsoid rake")
+    lm.add_argument("--json", help="write the model (and one direct model per variable)")
+    lm.add_argument("--png", help="write the fitted variogram matrix")
     m = commands.add_parser("variogram-map", help="variogram map and direction search")
     m.add_argument("samples", help="CSV with x, y, z and a grade column")
     m.add_argument("--grade", required=True, help="grade (or normal score) column")
@@ -203,6 +219,28 @@ def variogram_cross_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
+def variogram_lmc_command(args: argparse.Namespace, out: TextIO) -> int:
+    xyz, v, holes = _samples(args)
+    cv = crossvg.cross_variograms(
+        xyz, v, _names(args.grades), args.lag, args.nlags, azimuth=args.azimuth, dip=args.dip,
+        tolerance_deg=args.tolerance, bandwidth=args.bandwidth, holes=holes,
+    )  # fmt: skip
+    angles = (args.model_azimuth, args.model_dip, args.model_rake)
+    basics = [lmc.parse_structure(t, angles) for t in args.structure]
+    direction = lmc.direction_vector(args.azimuth, args.dip)
+    model = lmc.fit_lmc(cv, basics, direction=direction)
+    out.write(f"experimental: {_label(args)}; isotopic samples {cv.used}\n")
+    for line in lmc.report(model, cv, direction):
+        out.write(line + "\n")
+    if args.json:
+        for path in lmc.write_json(model, args.json):
+            out.write(f"wrote {path}\n")
+    if args.png:
+        lmc.plot(model, cv, direction, args.png)
+        out.write(f"wrote {args.png}\n")
+    return 0
+
+
 def variogram_map_command(args: argparse.Namespace, out: TextIO) -> int:
     head, rows = _read(args.samples)
     xyz = np.column_stack([_col_values(head, rows, c, args.samples)
@@ -232,5 +270,6 @@ HANDLERS = {
     "variogram": variogram_command,
     "variogram-indicator": variogram_indicator_command,
     "variogram-cross": variogram_cross_command,
+    "variogram-lmc": variogram_lmc_command,
     "variogram-map": variogram_map_command,
 }
