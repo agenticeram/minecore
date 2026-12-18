@@ -10,6 +10,10 @@ cutoffs.
 
 minecore variogram-indicator composites.csv --grade AU --quantiles 0.25,0.5,0.75,0.9
     --lag 10 --nlags 12 --azimuth 45 --png iv.png
+``minecore variogram-cross``: direct and cross variograms of two or more
+columns (isotopic samples).
+
+minecore variogram-cross composites.csv --grades AU,CU --lag 10 --nlags 12 --png cv.png
 ``minecore variogram-map``: variogram map in a plane and the direction of
 greatest continuity.
 
@@ -26,16 +30,19 @@ from typing import Any, TextIO
 import numpy as np
 
 from minecore.contact import _col, _read, _value
+from minecore.estimation import crossvg, vgmap
 from minecore.estimation import indicator_vg as ivg
-from minecore.estimation import vgmap
 from minecore.estimation import vgmeasures as vm
 from minecore.estimation.variogram import EstimationError
 
 
-def _pair_options(p: Any, grade_help: str) -> None:
+def _pair_options(p: Any, grade_help: str | None) -> None:
     """Sample file, columns and pair selection shared by the variogram commands."""
     p.add_argument("samples", help="CSV with x, y, z and a grade column")
-    p.add_argument("--grade", required=True, help=grade_help)
+    if grade_help:
+        p.add_argument("--grade", required=True, help=grade_help)
+    else:
+        p.add_argument("--grades", required=True, help="two or more columns, comma separated")
     p.add_argument("--x", default="x", help="x (east) column")
     p.add_argument("--y", default="y", help="y (north) column")
     p.add_argument("--z", default="z", help="z (elevation) column")
@@ -62,6 +69,10 @@ def add_parsers(commands: Any) -> None:
     cut.add_argument("--quantiles", help="cutoffs at these data quantiles, e.g. 0.25,0.5,0.9")
     iv.add_argument("--table", help="write the variograms (CSV, one row per cutoff and lag)")
     iv.add_argument("--png", help="write the plot")
+    cv = commands.add_parser("variogram-cross", help="direct and cross variograms")
+    _pair_options(cv, None)
+    cv.add_argument("--table", help="write the variograms (CSV, one row per pair and lag)")
+    cv.add_argument("--png", help="write the plot matrix")
     m = commands.add_parser("variogram-map", help="variogram map and direction search")
     m.add_argument("samples", help="CSV with x, y, z and a grade column")
     m.add_argument("--grade", required=True, help="grade (or normal score) column")
@@ -90,10 +101,15 @@ def _col_values(head: list[str], rows: list[list[str]], name: str, path: str) ->
 
 
 def _samples(args: argparse.Namespace) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    """Coordinates, values (one column, or (n, p) for ``--grades``) and hole ids."""
     head, rows = _read(args.samples)
     xyz = np.column_stack([_col_values(head, rows, c, args.samples)
                            for c in (args.x, args.y, args.z)])  # fmt: skip
-    v = _col_values(head, rows, args.grade, args.samples)
+    if getattr(args, "grades", None):
+        v = np.column_stack([_col_values(head, rows, c, args.samples)
+                             for c in _names(args.grades)])  # fmt: skip
+    else:
+        v = _col_values(head, rows, args.grade, args.samples)
     holes = None
     if args.downhole:
         if not args.hole:
@@ -120,6 +136,10 @@ def _wrote(args: argparse.Namespace, out: TextIO) -> None:
     for path in (args.table, args.png):
         if path:
             out.write(f"wrote {path}\n")
+
+
+def _names(text: str) -> list[str]:
+    return [t.strip() for t in text.replace(";", ",").split(",") if t.strip()]
 
 
 def _numbers(text: str, what: str) -> list[float]:
@@ -166,6 +186,23 @@ def variogram_indicator_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
+def variogram_cross_command(args: argparse.Namespace, out: TextIO) -> int:
+    xyz, v, holes = _samples(args)
+    res = crossvg.cross_variograms(
+        xyz, v, _names(args.grades), args.lag, args.nlags, azimuth=args.azimuth, dip=args.dip,
+        tolerance_deg=args.tolerance, bandwidth=args.bandwidth, holes=holes,
+    )  # fmt: skip
+    label = _label(args)
+    for line in crossvg.report(res, label):
+        out.write(line + "\n")
+    if args.table:
+        crossvg.write_table(res, args.table)
+    if args.png:
+        crossvg.plot(res, args.png, label)
+    _wrote(args, out)
+    return 0
+
+
 def variogram_map_command(args: argparse.Namespace, out: TextIO) -> int:
     head, rows = _read(args.samples)
     xyz = np.column_stack([_col_values(head, rows, c, args.samples)
@@ -194,5 +231,6 @@ def variogram_map_command(args: argparse.Namespace, out: TextIO) -> int:
 HANDLERS = {
     "variogram": variogram_command,
     "variogram-indicator": variogram_indicator_command,
+    "variogram-cross": variogram_cross_command,
     "variogram-map": variogram_map_command,
 }
