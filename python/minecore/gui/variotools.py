@@ -1,8 +1,9 @@
 """Variography tools dialog (JK28): normal score transform and back-
 transform, experimental variogram measures, variogram map, indicator
-variograms. Runs ``minecore nscore`` / ``backtr`` / ``variogram`` /
-``variogram-map`` / ``variogram-indicator``; tail limits, lags and tolerances are user
-inputs (empty = not used)."""
+variograms, direct and cross variograms. Runs ``minecore nscore`` /
+``backtr`` / ``variogram`` / ``variogram-map`` / ``variogram-indicator`` /
+``variogram-cross``; tail limits, lags and tolerances are user inputs
+(empty = not used)."""
 
 from __future__ import annotations
 
@@ -41,8 +42,9 @@ MODES = (
     ("variogram", "Deneysel variogram (korelogram, pairwise, madogram, kuyu boyunca)"),
     ("map", "Variogram haritası ve en sürekli yön"),
     ("indicator", "İndikatör variogramları (eşik / yüzdelik)"),
+    ("cross", "Doğrudan ve çapraz variogramlar (birden çok değişken)"),
 )
-VARIO_MODES = {"variogram", "map", "indicator"}
+VARIO_MODES = {"variogram", "map", "indicator", "cross"}
 MEASURE_TEXT = {
     "semivariogram": "Yarı-variogram",
     "correlogram": "Korelogram (1 - rho)",
@@ -122,6 +124,7 @@ class VarioToolsDialog(QDialog):
         self.tol = _spin(22.5, 0.1, 90.0, 2.5, 1)
         self.band = QLineEdit()
         self.band.setPlaceholderText("boş: bant sınırı yok")
+        self.vg_grade.setToolTip("Çapraz variogramda virgülle iki veya daha çok sütun: AU, CU")
         vf.addRow("Tenör / skor sütunu", self.vg_grade)
         vf.addRow("X Y Z sütunları", self.xyz)
         vf.addRow("Kuyu sütunu", self.hole)
@@ -188,7 +191,7 @@ class VarioToolsDialog(QDialog):
         self.map_group.setVisible(key == "map")
         self.ind_group.setVisible(key == "indicator")
         for w in (self.hole, self.downhole, self.lag, self.nlags, self.azimuth, self.dip):
-            w.setEnabled(key in {"variogram", "indicator"})
+            w.setEnabled(key in {"variogram", "indicator", "cross"})
         self.measure.setEnabled(key == "variogram")
         self.table.setEnabled(key not in VARIO_MODES)
 
@@ -203,7 +206,9 @@ class VarioToolsDialog(QDialog):
         if path:
             self.table.setText(path)
 
-    def args(self, out_path: str, table_path: str | None = None) -> tuple[str, argparse.Namespace]:
+    def args(  # noqa: PLR0912 - one branch per mode
+        self, out_path: str, table_path: str | None = None
+    ) -> tuple[str, argparse.Namespace]:
         if not self.file.text():
             raise ValueError("Veri dosyasını seçin.")
         if self.mode.currentData() == "map":
@@ -216,6 +221,19 @@ class VarioToolsDialog(QDialog):
                 vertical=_float(self.vertical.text()), thickness=_float(self.thickness.text()),
                 search_lag=self.search_lag.value() or None, search_nlags=5,
                 step=self.step.value(), tolerance=self.tol.value(),
+                bandwidth=_float(self.band.text()), table=out_path or None, png=str(self._png),
+            )  # fmt: skip
+        if self.mode.currentData() == "cross":
+            names = self.xyz.text().split()
+            grades = [g for g in self.vg_grade.text().replace(";", ",").split(",") if g.strip()]
+            if len(names) != 3 or len(grades) < 2:
+                raise ValueError("Virgülle en az iki tenör sütunu ve üç koordinat sütunu yazın.")
+            return "variogram-cross", argparse.Namespace(
+                samples=self.file.text(), grades=",".join(g.strip() for g in grades),
+                x=names[0], y=names[1], z=names[2], hole=self.hole.text().strip() or None,
+                downhole=self.downhole.isChecked(), lag=self.lag.value(),
+                nlags=int(self.nlags.value()), azimuth=_float(self.azimuth.text()),
+                dip=self.dip.value(), tolerance=self.tol.value(),
                 bandwidth=_float(self.band.text()), table=out_path or None, png=str(self._png),
             )  # fmt: skip
         if self.mode.currentData() == "indicator":
