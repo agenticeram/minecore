@@ -113,7 +113,7 @@ pub enum Method {
 }
 
 /// Neighbour selection rules.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct Selection {
     /// Fewer selected samples than this leaves the target unestimated.
     pub min_samples: usize,
@@ -121,6 +121,36 @@ pub struct Selection {
     pub max_samples: usize,
     /// At most this many samples per hole (0 = no limit).
     pub max_per_hole: usize,
+    /// Sector search: 0 = off, 4 = quadrants in the plane of the first two
+    /// axes of `sector_axes`, 8 = octants.
+    pub sectors: usize,
+    /// At most this many samples per sector (0 = no limit).
+    pub max_per_sector: usize,
+    /// Fewer occupied sectors than this leaves the target unestimated.
+    pub min_sectors: usize,
+    /// Rows: unit vectors of the search ellipsoid axes (major, semi, minor).
+    /// A sample's sector is given by the signs of its offset from the target
+    /// along these axes.
+    pub sector_axes: [[f64; 3]; 3],
+}
+
+impl Selection {
+    fn sector(&self, sample: [f64; 3], target: [f64; 3]) -> usize {
+        let d = [
+            sample[0] - target[0],
+            sample[1] - target[1],
+            sample[2] - target[2],
+        ];
+        let a = |r: usize| {
+            let ax = self.sector_axes[r];
+            ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2]
+        };
+        let mut code = usize::from(a(0) >= 0.0) | (usize::from(a(1) >= 0.0) << 1);
+        if self.sectors == 8 {
+            code |= usize::from(a(2) >= 0.0) << 2;
+        }
+        code
+    }
 }
 
 /// Inputs for one estimation run. `candidates` and `distances` are `m x k`
@@ -186,6 +216,7 @@ impl One {
 fn select(p: &Problem<'_>, t: usize, rules: Selection, out: &mut Vec<(usize, f64)>) {
     out.clear();
     let mut per_hole: Vec<(i64, usize)> = Vec::new();
+    let mut per_sector = [0_usize; 8];
     for c in 0..p.k {
         let idx = p.candidates[t * p.k + c];
         let d = p.distances[t * p.k + c];
@@ -208,9 +239,22 @@ fn select(p: &Problem<'_>, t: usize, rules: Selection, out: &mut Vec<(usize, f64
                 }
             }
         }
+        if rules.sectors > 0 {
+            let sec = rules.sector(p.samples[i], p.targets[t]);
+            if rules.max_per_sector > 0 && per_sector[sec] >= rules.max_per_sector {
+                continue;
+            }
+            per_sector[sec] += 1;
+        }
         out.push((i, d));
         if out.len() == rules.max_samples {
             break;
+        }
+    }
+    if rules.sectors > 0 && rules.min_sectors > 0 {
+        let occupied = per_sector.iter().filter(|&&n| n > 0).count();
+        if occupied < rules.min_sectors {
+            out.clear();
         }
     }
 }
@@ -517,6 +561,7 @@ mod tests {
                 min_samples: 1,
                 max_samples: 8,
                 max_per_hole: 0,
+                ..Selection::default()
             },
         );
         assert!((r.value[0] - 2.0).abs() < 1e-12);
@@ -548,6 +593,7 @@ mod tests {
                 min_samples: 1,
                 max_samples: 8,
                 max_per_hole: 0,
+                ..Selection::default()
             },
         );
         assert!((r.value[0] - 5.0).abs() < 1e-9);
@@ -576,6 +622,7 @@ mod tests {
             min_samples: 1,
             max_samples: 8,
             max_per_hole: 0,
+            ..Selection::default()
         };
         let r = estimate(&p, &method, rules);
         assert!((r.value[0] - 2.0).abs() < 1e-12);
@@ -601,6 +648,7 @@ mod tests {
             min_samples: 1,
             max_samples: 8,
             max_per_hole: 0,
+            ..Selection::default()
         };
         let r = estimate(&p, &method, rules);
         let g = vg();
@@ -641,6 +689,7 @@ mod tests {
             min_samples: 1,
             max_samples: 3,
             max_per_hole: 2,
+            ..Selection::default()
         };
         let r = estimate(&p, &Method::Nearest, rules);
         // Target 0 leaves hole 7 out: only sample 3 remains.
@@ -653,5 +702,54 @@ mod tests {
             ..rules
         };
         assert!(estimate(&p, &Method::Nearest, strict).value[0].is_nan());
+    }
+
+    #[test]
+    fn octant_search_limits_samples_per_sector() {
+        // Five samples east of the target, one west; nearest-first would take
+        // the eastern ones only.
+        let s = [
+            [1.0, 0.1, 0.1],
+            [2.0, 0.1, 0.1],
+            [3.0, 0.1, 0.1],
+            [4.0, 0.1, 0.1],
+            [5.0, 0.1, 0.1],
+            [-9.0, 0.1, 0.1],
+        ];
+        let v = [1.0, 1.0, 1.0, 1.0, 1.0, 7.0];
+        let t = [[0.0, 0.0, 0.0]];
+        let cand = [0, 1, 2, 3, 4, 5];
+        let dist = [0.1, 0.2, 0.3, 0.4, 0.5, 0.9];
+        let p = problem(&s, &v, &t, &cand, &dist, 6);
+        // axes: major = north, semi = east, minor = down
+        let axes = [[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -1.0]];
+        let plain = Selection {
+            min_samples: 1,
+            max_samples: 3,
+            ..Selection::default()
+        };
+        let r = estimate(&p, &Method::Nearest, plain);
+        assert_eq!(r.used, vec![3]);
+        let oct = Selection {
+            sectors: 8,
+            max_per_sector: 2,
+            sector_axes: axes,
+            ..plain
+        };
+        let r = estimate(&p, &Method::InverseDistance { power: 0.0 }, oct);
+        // two eastern samples (same octant) and the western one: mean 3
+        assert_eq!(r.used, vec![3]);
+        assert!((r.value[0] - 3.0).abs() < 1e-12);
+        let needs_three = Selection {
+            min_sectors: 3,
+            ..oct
+        };
+        assert!(estimate(&p, &Method::Nearest, needs_three).value[0].is_nan());
+        let quad = Selection {
+            sectors: 4,
+            min_sectors: 2,
+            ..oct
+        };
+        assert!(estimate(&p, &Method::Nearest, quad).value[0].is_finite());
     }
 }

@@ -39,7 +39,7 @@ fn rows3(name: &str, a: &F2<'_>) -> PyResult<Vec<[f64; 3]>> {
     clippy::too_many_arguments,
     clippy::too_many_lines
 )]
-#[pyo3(signature = (method, samples, values, targets, candidates, distances, *, min_samples, max_samples, max_per_hole = 0, holes = None, exclude_hole = None, power = 2.0, nugget = 0.0, structures = Vec::new(), offsets = None, mean = 0.0))]
+#[pyo3(signature = (method, samples, values, targets, candidates, distances, *, min_samples, max_samples, max_per_hole = 0, sectors = 0, max_per_sector = 0, min_sectors = 0, sector_axes = None, holes = None, exclude_hole = None, power = 2.0, nugget = 0.0, structures = Vec::new(), offsets = None, mean = 0.0))]
 pub fn estimate_neighbourhood<'py>(
     py: Python<'py>,
     method: &str,
@@ -51,6 +51,10 @@ pub fn estimate_neighbourhood<'py>(
     min_samples: usize,
     max_samples: usize,
     max_per_hole: usize,
+    sectors: usize,
+    max_per_sector: usize,
+    min_sectors: usize,
+    sector_axes: Option<[[f64; 3]; 3]>,
     holes: Option<PyArrayLike1<'py, i64, AllowTypeChange>>,
     exclude_hole: Option<PyArrayLike1<'py, i64, AllowTypeChange>>,
     power: f64,
@@ -144,10 +148,24 @@ pub fn estimate_neighbourhood<'py>(
             )));
         }
     };
+    if !matches!(sectors, 0 | 4 | 8) {
+        return Err(EstimationKernelError::new_err(
+            "sectors must be 0 (off), 4 (quadrants) or 8 (octants)",
+        ));
+    }
+    if sectors > 0 && sector_axes.is_none() {
+        return Err(EstimationKernelError::new_err(
+            "sector search needs sector_axes",
+        ));
+    }
     let rules = Selection {
         min_samples,
         max_samples,
         max_per_hole,
+        sectors,
+        max_per_sector,
+        min_sectors,
+        sector_axes: sector_axes.unwrap_or_default(),
     };
     let result: Estimates = py.detach(|| {
         let problem = Problem {

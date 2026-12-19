@@ -461,6 +461,14 @@ class EstimationDialog(QDialog):
         self.min_s = QSpinBox(minimum=1, maximum=200, value=4)
         self.max_s = QSpinBox(minimum=1, maximum=500, value=16)
         self.per_hole = QSpinBox(minimum=0, maximum=100, value=4)
+        self.sectors = QComboBox()
+        self.sectors.addItem("Yok", 0)
+        self.sectors.addItem("Kadran (4)", 4)
+        self.sectors.addItem("Oktant (8)", 8)
+        self.per_sector = QSpinBox(minimum=0, maximum=100, value=0)
+        self.per_sector.setPrefix("dilim başına en çok ")
+        self.min_sectors = QSpinBox(minimum=0, maximum=8, value=0)
+        self.min_sectors.setPrefix("en az dolu dilim ")
         self.disc = QSpinBox(minimum=1, maximum=6, value=2)
         self.sk_auto = QCheckBox("Örnek ortalaması")
         self.sk_auto.setChecked(True)
@@ -495,6 +503,7 @@ class EstimationDialog(QDialog):
         form.addRow(from_vg)
         form.addRow("En az / en çok örnek", _row(self.min_s, self.max_s))
         form.addRow("Kuyu başına en çok (0 = sınırsız)", self.per_hole)
+        form.addRow("Dilimli arama", _row(self.sectors, self.per_sector, self.min_sectors))
         for on, fac, mn in self.passes:
             form.addRow(on, _row(fac, mn))
         self.top_cut = _spin(0.0, 0.0, 1e9, 1.0, 4)
@@ -558,9 +567,12 @@ class EstimationDialog(QDialog):
             samples = SampleSet(
                 samples.xyz[keep], samples.values[keep], samples.hole_index[keep], samples.unit
             )
+        sectors = int(self.sectors.currentData())
         search = Search(
-            self.search.value(), self.min_s.value(), self.max_s.value(), self.per_hole.value()
-        )
+            self.search.value(), self.min_s.value(), self.max_s.value(), self.per_hole.value(),
+            sectors=sectors, max_per_sector=self.per_sector.value() if sectors else 0,
+            min_sectors=min(self.min_sectors.value(), sectors),
+        )  # fmt: skip
         passes = [search]
         for on, fac, mn in self.passes:
             if on.isChecked():
