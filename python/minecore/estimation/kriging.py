@@ -16,6 +16,12 @@ Kriging also reports, per target, the slope of regression of the true value
 on the estimate, ``w'c / (w'c - mu)`` (1 for simple kriging), and the kriging
 efficiency ``(BV - KV) / BV`` with ``BV = C_bb`` the block variance.
 
+Sector search (``Search.sectors`` 4 or 8) splits the neighbourhood into
+quadrants or octants of the search ellipsoid axes around each target, takes
+at most ``max_per_sector`` samples from each (nearest first) and leaves a
+target with fewer than ``min_sectors`` occupied sectors unestimated, so that
+clustered drilling on one side does not dominate the estimate.
+
 Several search passes (:func:`estimate` with a sequence of searches) estimate
 first with the tightest search; targets left unestimated go to the next,
 usually larger, search. The pass number of every estimate is returned.
@@ -36,6 +42,8 @@ from minecore.estimation.variogram import Ellipsoid, EstimationError, VariogramM
 from minecore.jobs import Progress
 
 Floats = npt.NDArray[np.float64]
+MAX_CANDIDATES = 4096
+"""Most candidates examined per target when sector or per-hole limits apply."""
 
 
 class Method(StrEnum):
@@ -56,12 +64,23 @@ class Search:
     max_samples: int = 24
     max_per_hole: int = 0
     """0 = no limit; otherwise at most this many samples from one hole."""
+    sectors: int = 0
+    """Sector search: 0 = off, 4 = quadrants (major-semi plane), 8 = octants of
+    the search ellipsoid."""
+    max_per_sector: int = 0
+    """0 = no limit; otherwise at most this many samples per sector."""
+    min_sectors: int = 0
+    """Fewer occupied sectors than this leaves the target unestimated."""
 
     def __post_init__(self) -> None:
         if not (1 <= self.min_samples <= self.max_samples):
             raise EstimationError("search needs 1 <= min_samples <= max_samples")
         if self.max_per_hole < 0:
             raise EstimationError("max_per_hole must be >= 0")
+        if self.sectors not in (0, 4, 8):
+            raise EstimationError("sectors must be 0 (off), 4 (quadrants) or 8 (octants)")
+        if self.max_per_sector < 0 or not (0 <= self.min_sectors <= max(self.sectors, 0)):
+            raise EstimationError("max_per_sector >= 0 and 0 <= min_sectors <= sectors")
 
     def expanded(
         self, factor: float, min_samples: int | None = None, max_samples: int | None = None
@@ -70,11 +89,13 @@ class Search:
         if not factor > 0:
             raise EstimationError("search expansion factor must be > 0")
         e = self.ellipsoid
-        return Search(
-            replace(e, major=e.major * factor, semi=e.semi * factor, minor=e.minor * factor),
-            self.min_samples if min_samples is None else min_samples,
-            self.max_samples if max_samples is None else max_samples,
-            self.max_per_hole,
+        return replace(
+            self,
+            ellipsoid=replace(
+                e, major=e.major * factor, semi=e.semi * factor, minor=e.minor * factor
+            ),
+            min_samples=self.min_samples if min_samples is None else min_samples,
+            max_samples=self.max_samples if max_samples is None else max_samples,
         )
 
 
@@ -215,7 +236,8 @@ def _estimate_pass(  # noqa: PLR0913 - options are keyword-only
     ell = search.ellipsoid
     transform = (ell.axes().T / np.array([ell.major, ell.semi, ell.minor])).astype(np.float64)
     tree = cKDTree(samples @ transform)
-    k = min(len(values), search.max_samples * (4 if search.max_per_hole else 1))
+    limited = search.max_per_hole or (search.sectors and search.max_per_sector)
+    k = min(len(values), search.max_samples * (4 if limited else 1))
     if exclude_hole is not None:
         if holes is None:
             raise EstimationError("exclude_hole needs hole_ids")
@@ -234,12 +256,14 @@ def _estimate_pass(  # noqa: PLR0913 - options are keyword-only
             rows = e.axes() / np.array([[e.major], [e.semi], [e.minor]])
             structures.append((s.type.value, float(s.sill), rows.tolist()))
     scaled_targets = targets @ transform
-    chunk = 100_000
+    # Sector and per-hole limits skip candidates, so the nearest k may not be
+    # enough: rows whose k-th candidate is still inside the ellipsoid are
+    # queried again with more candidates, up to MAX_CANDIDATES.
+    k_max = min(len(values), max(k, MAX_CANDIDATES)) if limited else k
+    chunk = 100_000 if k_max == k else max(1000, 20_000_000 // k_max)
     for lo in range(0, m, chunk):
         hi = min(lo + chunk, m)
-        dist, idx = tree.query(scaled_targets[lo:hi], k=k, distance_upper_bound=1.0)
-        dist = np.asarray(dist, np.float64).reshape(hi - lo, -1)
-        idx = np.asarray(idx).reshape(hi - lo, -1)
+        dist, idx = _candidates(tree, scaled_targets[lo:hi], k, k_max)
         idx = np.where(idx >= len(values), np.iinfo(np.uint32).max, idx).astype(np.uint32)
         v, var, n_used, md, sl, ke = estimate_neighbourhood(
             method.value,
@@ -251,6 +275,10 @@ def _estimate_pass(  # noqa: PLR0913 - options are keyword-only
             min_samples=search.min_samples,
             max_samples=search.max_samples,
             max_per_hole=search.max_per_hole if holes is not None else 0,
+            sectors=search.sectors,
+            max_per_sector=search.max_per_sector,
+            min_sectors=search.min_sectors,
+            sector_axes=ell.axes().tolist() if search.sectors else None,
             holes=None if holes is None else holes.astype(np.int64),
             exclude_hole=None
             if exclude_hole is None
@@ -267,6 +295,31 @@ def _estimate_pass(  # noqa: PLR0913 - options are keyword-only
             progress.update(hi / m, f"{hi}/{m}")
     unestimated = int(np.count_nonzero(np.isnan(value)))
     return EstimationResult(value, variance, used, mean_dist, unestimated, slope, efficiency)
+
+
+def _candidates(
+    tree: cKDTree, points: Floats, k: int, k_max: int
+) -> tuple[Floats, npt.NDArray[np.int64]]:
+    """Nearest candidates inside the unit (scaled) ellipsoid, (rows, width)
+    arrays padded with inf / n; rows still full at k are widened to k_max."""
+    n = tree.n
+    dist, idx = tree.query(points, k=k, distance_upper_bound=1.0)
+    dist = np.asarray(dist, np.float64).reshape(len(points), -1)
+    idx = np.asarray(idx, np.int64).reshape(len(points), -1)
+    width = dist.shape[1]
+    while width < k_max:
+        full = np.isfinite(dist[:, -1])
+        if not full.any():
+            break
+        width = min(k_max, width * 4)
+        d2, i2 = tree.query(points[full], k=width, distance_upper_bound=1.0)
+        grown_d = np.full((len(points), width), np.inf)
+        grown_i = np.full((len(points), width), n, np.int64)
+        grown_d[:, : dist.shape[1]], grown_i[:, : idx.shape[1]] = dist, idx
+        grown_d[full] = np.asarray(d2, np.float64).reshape(-1, width)
+        grown_i[full] = np.asarray(i2, np.int64).reshape(-1, width)
+        dist, idx = grown_d, grown_i
+    return dist, idx
 
 
 def inverse_distance_weights(distances: Floats, power: float) -> Floats:

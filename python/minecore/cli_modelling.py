@@ -326,6 +326,10 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - argument tables
     est.add_argument("--min", type=int, default=4)
     est.add_argument("--max", type=int, default=16)
     est.add_argument("--per-hole", type=int, default=0)
+    est.add_argument("--sectors", type=int, choices=(0, 4, 8), default=0,
+                     help="sector search: 4 quadrants or 8 octants of the ellipsoid")  # fmt: skip
+    est.add_argument("--per-sector", type=int, default=0, help="max samples per sector")
+    est.add_argument("--min-sectors", type=int, default=0, help="min occupied sectors")
     est.add_argument("--power", type=float, default=2.0)
     est.add_argument("--rock-only", action="store_true", help="only blocks with kaya=1")
     est.add_argument("--top-cut", type=float, help="cap sample values before estimation")
@@ -1342,7 +1346,10 @@ def _bm_estimate(project: Project, model: BlockModel, args: argparse.Namespace, 
     samples = interval_samples(_db(project), *_source(args.source))
     r = args.radius * 3 if len(args.radius) == 1 else args.radius
     r = sorted(r, reverse=True)
-    search = Search(Ellipsoid(r[0], r[1], r[2], *args.angles), args.min, args.max, args.per_hole)
+    search = Search(
+        Ellipsoid(r[0], r[1], r[2], *args.angles), args.min, args.max, args.per_hole,
+        sectors=args.sectors, max_per_sector=args.per_sector, min_sectors=args.min_sectors,
+    )  # fmt: skip
     passes = [search] + [_search_pass(search, spec) for spec in args.passes]
     variogram = load_variograms(project).get(args.variogram) if args.variogram else None
     mask = model.values("kaya") > 0.5 if args.rock_only else None
