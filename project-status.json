@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "current_milestone": "P1",
   "milestones": [
     {
@@ -378,6 +378,10 @@
     {
       "id": "JK28",
       "state": "SUBMITTED (partial): normal score transform and back-transform with tails, semivariogram/correlogram/pairwise/madogram by direction, variogram map with direction scan (2026-12-17); indicator variograms, direct/cross variograms with codispersion, LMC fit by Goulard-Voltz (2026-12-18); open: interactive fitting with live curves"
+    },
+    {
+      "id": "JK29",
+      "state": "SUBMITTED (partial): quadrant/octant search with per-sector and min-sector rules in the Rust kernel, simple kriging with a locally varying mean, search passes with their own ellipsoid and orientation; open: cokriging, parent cell / sub-block estimation, 3D weight display; three PRs, 2026-12-19"
     },
     {
       "id": "JK30",

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -483,6 +484,8 @@ class EstimationDialog(QDialog):
         )
         # Search passes 2 and 3: ellipsoid x factor, own minimum sample count.
         self.passes: list[tuple[QCheckBox, Any, QSpinBox]] = []
+        # Optional own ellipsoid (ranges, orientation) and max samples per pass.
+        self.pass_own: list[tuple[QCheckBox, EllipsoidBox, QSpinBox]] = []
         for number, factor, min_n in ((2, 2.0, 2), (3, 3.0, 1)):
             on = QCheckBox(f"{number}. geçiş")
             fac = _spin(factor, 1.0, 20.0, 0.5)
@@ -490,11 +493,21 @@ class EstimationDialog(QDialog):
             mn = QSpinBox(minimum=1, maximum=200, value=min_n)
             mn.setPrefix("en az ")
             mn.setSuffix(" örnek")
-            on.toggled.connect(fac.setEnabled)
-            on.toggled.connect(mn.setEnabled)
-            fac.setEnabled(False)
-            mn.setEnabled(False)
+            own = QCheckBox("kendi elipsoidi ve yönü")
+            box = EllipsoidBox(f"{number}. geçiş elipsoidi", 100.0 * factor)
+            mx = QSpinBox(minimum=1, maximum=500, value=16)
+            mx.setPrefix("en çok ")
+            mx.setSuffix(" örnek")
+            box.setVisible(False)
+            mx.setVisible(False)
+            own.toggled.connect(box.setVisible)
+            own.toggled.connect(mx.setVisible)
+            own.toggled.connect(lambda checked, f=fac: f.setEnabled(not checked))
+            for w in (fac, mn, own):
+                on.toggled.connect(w.setEnabled)
+                w.setEnabled(False)
             self.passes.append((on, fac, mn))
+            self.pass_own.append((own, box, mx))
         self.output = QLineEdit()
         self.rock_only = QCheckBox("Yalnız kaya bloklarını kestir ('kaya' özniteliği)")
         self.domain = QComboBox()
@@ -510,8 +523,10 @@ class EstimationDialog(QDialog):
         form.addRow("En az / en çok örnek", _row(self.min_s, self.max_s))
         form.addRow("Kuyu başına en çok (0 = sınırsız)", self.per_hole)
         form.addRow("Dilimli arama", _row(self.sectors, self.per_sector, self.min_sectors))
-        for on, fac, mn in self.passes:
-            form.addRow(on, _row(fac, mn))
+        for (on, fac, mn), (own, box, mx) in zip(self.passes, self.pass_own, strict=True):
+            form.addRow(on, _row(fac, mn, own))
+            form.addRow(box)
+            form.addRow("", mx)
         self.top_cut = _spin(0.0, 0.0, 1e9, 1.0, 4)
         self.top_cut.setSpecialValueText("yok")
         form.addRow("Üst kesme (top-cut) değeri", self.top_cut)
@@ -557,6 +572,19 @@ class EstimationDialog(QDialog):
         if vg is not None and vg.structures:
             self.search.set_value(max(vg.structures, key=lambda s: s.ranges.major).ranges)
 
+    def _passes(self, search: Search) -> list[Search]:
+        passes = [search]
+        for (on, fac, mn), (own, box, mx) in zip(self.passes, self.pass_own, strict=True):
+            if not on.isChecked():
+                continue
+            if own.isChecked():
+                passes.append(replace(search, ellipsoid=box.value(),
+                                      min_samples=min(mn.value(), mx.value()),
+                                      max_samples=mx.value()))  # fmt: skip
+            else:
+                passes.append(search.expanded(fac.value(), min(mn.value(), self.max_s.value())))
+        return passes
+
     def _local_mean(self, model: BlockModel, method: Method) -> str | None:
         name = self.sk_local.text().strip()
         if method is not Method.SIMPLE_KRIGING or not name:
@@ -589,10 +617,7 @@ class EstimationDialog(QDialog):
             sectors=sectors, max_per_sector=self.per_sector.value() if sectors else 0,
             min_sectors=min(self.min_sectors.value(), sectors),
         )  # fmt: skip
-        passes = [search]
-        for on, fac, mn in self.passes:
-            if on.isChecked():
-                passes.append(search.expanded(fac.value(), min(mn.value(), self.max_s.value())))
+        passes = self._passes(search)
         mean = None
         if method is Method.SIMPLE_KRIGING and not self.sk_auto.isChecked():
             mean = self.sk_mean.value()

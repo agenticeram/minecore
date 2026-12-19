@@ -14,7 +14,18 @@ Resume file for a fresh session: `docs/RESUME_PROMPT.md`.
 - Open-source libraries welcome if permissive (MIT/BSD/Apache); no GPL.
 
 ## State
-- 2026-12-18 (latest): more JK28 variography, three PRs from the daily
+- 2026-12-19 (latest): kriging search, catalogue JK29 (partial), three
+  PRs from the daily run. mc-core `Selection` sector search: quadrants or
+  octants of the search ellipsoid, max samples per sector, min occupied
+  sectors (Python `Search(sectors=, max_per_sector=, min_sectors=)`); the
+  candidate pool grows (to 4096) when sector or hole limits skip samples.
+  Simple kriging with a locally varying mean (`estimate(local_mean=)`,
+  `estimate_blocks(local_mean="attr")`). Search passes with their own
+  ellipsoid, orientation and sample counts. CLI `bm estimate --sectors
+  --per-sector --min-sectors --local-mean --pass-ellipsoid`; estimate
+  dialog fields. Still open in JK29: cokriging with the LMC, parent cell
+  and sub-block estimation, 3D weight display; JK25 LVA.
+- 2026-12-18: more JK28 variography, three PRs from the daily
   run. `estimation.indicator_vg`: indicator variograms at grade or
   quantile cutoffs with p(1-p) sills and standardised curves (CLI
   `variogram-indicator`). `estimation.crossvg`: matrix of direct and

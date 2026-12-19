@@ -21,6 +21,7 @@ import csv
 import json
 import math
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
@@ -338,8 +339,18 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - argument tables
         dest="passes",
         action="append",
         default=[],
+        type=lambda spec: ("factor", spec),
         metavar="FACTOR:MIN_SAMPLES",
         help="extra search pass: ellipsoid x FACTOR, at least MIN_SAMPLES (repeatable)",
+    )
+    est.add_argument(
+        "--pass-ellipsoid",
+        dest="passes",
+        action="append",
+        type=lambda spec: ("ellipsoid", spec),
+        metavar="'MAJOR SEMI MINOR AZ DIP RAKE MIN MAX'",
+        help="extra search pass with its own ellipsoid, orientation and sample counts; "
+        "passes run in the order given (repeatable)",
     )
     est.add_argument(
         "--mean", type=float, default=None, help="simple kriging mean (default: sample mean)"
@@ -1284,13 +1295,35 @@ def surface_command(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
-def _search_pass(search: Search, spec: str) -> Search:
+def _search_pass(search: Search, spec: str | tuple[str, str]) -> Search:
+    """A later pass: ``("factor", "F:MIN")`` scales the first ellipsoid;
+    ``("ellipsoid", "MAJOR SEMI MINOR AZ DIP RAKE MIN MAX")`` is a pass with
+    its own ellipsoid and sample counts (hole and sector limits are kept)."""
+    if isinstance(spec, tuple):
+        kind, spec = spec
+        if kind == "ellipsoid":
+            return _ellipsoid_pass(search, spec)
     try:
         factor_text, min_text = spec.split(":")
         factor, min_samples = float(factor_text), int(min_text)
     except ValueError as exc:
         raise BlockModelError(f"--pass expects FACTOR:MIN_SAMPLES, got {spec!r}") from exc
     return search.expanded(factor, min(min_samples, search.max_samples))
+
+
+def _ellipsoid_pass(search: Search, spec: str) -> Search:
+    try:
+        v = [float(t) for t in spec.replace(",", " ").split()]
+        if len(v) != 8:
+            raise ValueError
+        r = sorted(v[:3], reverse=True)
+        ell = Ellipsoid(r[0], r[1], r[2], v[3], v[4], v[5])
+        min_samples, max_samples = int(v[6]), int(v[7])
+    except ValueError as exc:
+        raise BlockModelError(
+            f"--pass-ellipsoid expects 'MAJOR SEMI MINOR AZ DIP RAKE MIN MAX', got {spec!r}"
+        ) from exc
+    return replace(search, ellipsoid=ell, min_samples=min_samples, max_samples=max_samples)
 
 
 def _bm_swath(project: Project, model: BlockModel, args: argparse.Namespace, out: TextIO) -> int:

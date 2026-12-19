@@ -855,3 +855,13 @@ What MineCore cannot do yet, and what each gap depends on. Updated every session
   subset, so very large files give slightly sampling-dependent values.
 - The variogram map bins offsets to the nearest cell; there is no angular
   tolerance inside a cell.
+
+## Kriging search (catalogue JK29, partial)
+- Sector and per-hole limits examine at most 4096 nearest candidates per
+  target; with denser data inside the ellipsoid a far sector can be missed.
+- Sectors are the signs along the ellipsoid axes; quadrants ignore the
+  minor axis. The minimum-sector rule counts sectors of the samples kept.
+- The local mean for simple kriging is read from the block holding each
+  sample; samples outside the model are left out.
+- Not yet: cokriging with the fitted LMC, parent cell / sub-block
+  estimation, 3D display of the weights of one block (KNA writes them).
