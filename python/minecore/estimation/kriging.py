@@ -137,6 +137,7 @@ def estimate(  # noqa: PLR0913 - options are keyword-only
     block_axes: Floats | None = None,
     hole_ids: npt.NDArray[np.int64] | None = None,
     exclude_hole: npt.NDArray[np.int64] | None = None,
+    local_mean: tuple[Floats, Floats] | None = None,
     progress: Progress | None = None,
 ) -> EstimationResult:
     """Estimate ``values`` known at ``samples`` (n, 3) at ``targets`` (m, 3).
@@ -148,11 +149,25 @@ def estimate(  # noqa: PLR0913 - options are keyword-only
     from target ``t``'s neighbourhood: leave-one-hole-out cross-validation.
     ``block_axes`` (3 x 3, columns = world directions of the block axes)
     orients the block discretisation of a rotated block model.
+    ``local_mean`` = (mean at each sample, mean at each target) gives simple
+    kriging with a locally varying mean: residuals ``z - m(x_i)`` are kriged
+    with mean 0 and ``m(x0)`` is added back. Samples or targets whose local
+    mean is NaN are left out (the targets stay unestimated).
     """
     passes = [search] if isinstance(search, Search) else list(search)
     if not passes:
         raise EstimationError("at least one search pass is needed")
     targets = np.asarray(targets, np.float64)
+    target_mean = None
+    if local_mean is not None:
+        if method is not Method.SIMPLE_KRIGING:
+            raise EstimationError("a local mean is only used by simple kriging")
+        sample_mean = np.asarray(local_mean[0], np.float64)
+        target_mean = np.asarray(local_mean[1], np.float64)
+        if sample_mean.shape != (len(samples),) or target_mean.shape != (len(targets),):
+            raise EstimationError("local mean: one value per sample and one per target")
+        values = np.asarray(values, np.float64) - sample_mean
+        mean = 0.0
     if method is Method.SIMPLE_KRIGING and mean is None:
         v = np.asarray(values, np.float64)
         mean = float(np.nanmean(v)) if np.isfinite(v).any() else 0.0
@@ -164,7 +179,7 @@ def estimate(  # noqa: PLR0913 - options are keyword-only
     slope = np.full(m, np.nan)
     efficiency = np.full(m, np.nan)
     pass_no = np.zeros(m, np.int64)
-    todo = np.arange(m)
+    todo = np.arange(m) if target_mean is None else np.flatnonzero(np.isfinite(target_mean))
     for number, s in enumerate(passes, start=1):
         if len(todo) == 0:
             break
@@ -195,7 +210,12 @@ def estimate(  # noqa: PLR0913 - options are keyword-only
         slope[idx], efficiency[idx] = r.slope[done], r.efficiency[done]
         pass_no[idx] = number
         todo = todo[~done]
-    return EstimationResult(value, variance, used, mean_dist, len(todo), slope, efficiency, pass_no)
+    if target_mean is not None:
+        value = value + target_mean
+    unestimated = int(np.count_nonzero(np.isnan(value)))
+    return EstimationResult(
+        value, variance, used, mean_dist, unestimated, slope, efficiency, pass_no
+    )
 
 
 def _estimate_pass(  # noqa: PLR0913 - options are keyword-only

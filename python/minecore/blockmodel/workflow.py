@@ -12,7 +12,14 @@ import numpy.typing as npt
 from minecore.blockmodel.model import BlockModel
 from minecore.drillholes import DrillholeDatabase, DrillholeError, FieldType, Flag, validate
 from minecore.drillholes.workflow import hole_geometry
-from minecore.estimation import EstimationResult, Method, Search, VariogramModel, estimate
+from minecore.estimation import (
+    EstimationError,
+    EstimationResult,
+    Method,
+    Search,
+    VariogramModel,
+    estimate,
+)
 from minecore.jobs import Progress
 from minecore.project import Project
 
@@ -83,6 +90,7 @@ def estimate_blocks(  # noqa: PLR0913 - options are keyword-only
     discretisation: tuple[int, int, int] = (2, 2, 2),
     mask: npt.NDArray[np.bool_] | None = None,
     top_cut: float | None = None,
+    local_mean: str | None = None,
     progress: Progress | None = None,
 ) -> int:
     """Estimate ``attribute`` into ``model``; returns the number of unestimated blocks.
@@ -96,14 +104,29 @@ def estimate_blocks(  # noqa: PLR0913 - options are keyword-only
     the pass of each block is stored as ``<attr>_pass``. Kriging also stores
     the kriging variance (``_kv``), slope of regression (``_sor``) and kriging
     efficiency (``_ke``). ``mean`` is the simple-kriging mean (default: the
-    mean of the (top-cut) samples).
+    mean of the (top-cut) samples). ``local_mean`` names a block attribute
+    holding a locally varying mean for simple kriging (a trend or domain
+    mean model): each sample takes the value of the block that holds it;
+    samples outside the model or in blocks without a mean are left out.
     """
     passes = [search] if isinstance(search, Search) else list(search)
     grid = model.grid
     targets = grid.centroids()
     selected = np.ones(grid.blocks, bool) if mask is None else np.asarray(mask, bool)
     sample_values = samples.values if top_cut is None else np.minimum(samples.values, top_cut)
-    if method is Method.SIMPLE_KRIGING and mean is None:
+    means = None
+    if local_mean is not None:
+        if method is not Method.SIMPLE_KRIGING:
+            raise EstimationError("a local mean is only used by simple kriging")
+        field = model.values(local_mean)
+        ijk = grid.cell_index(samples.xyz)
+        nx, ny, nz = grid.count
+        inside = ((ijk >= 0) & (ijk < np.array([nx, ny, nz]))).all(axis=1)
+        flat = ijk[:, 0] + nx * (ijk[:, 1] + ny * ijk[:, 2])
+        sample_mean = np.where(inside, field[np.where(inside, flat, 0)], np.nan)
+        means = (sample_mean, field[selected])
+        mean = None
+    elif method is Method.SIMPLE_KRIGING and mean is None:
         mean = float(np.mean(sample_values)) if len(sample_values) else 0.0
     sub = estimate(
         samples.xyz,
@@ -118,6 +141,7 @@ def estimate_blocks(  # noqa: PLR0913 - options are keyword-only
         discretisation=discretisation if method.is_kriging else (1, 1, 1),
         block_axes=grid.axes if grid.rotated else None,
         hole_ids=samples.hole_index,
+        local_mean=means,
         progress=progress,
     )
     result = _expand(sub, selected)
@@ -130,6 +154,7 @@ def estimate_blocks(  # noqa: PLR0913 - options are keyword-only
             "passes": [_search_info(p) for p in passes],
             "power": power if method is Method.INVERSE_DISTANCE else None,
             "mean": mean if method is Method.SIMPLE_KRIGING else None,
+            "local_mean": local_mean,
             "top_cut": top_cut,
         },
         f"{attribute}_n": {"unit": None},
@@ -175,6 +200,9 @@ def _search_info(search: Search) -> dict[str, Any]:
         "min_samples": search.min_samples,
         "max_samples": search.max_samples,
         "max_per_hole": search.max_per_hole,
+        "sectors": search.sectors,
+        "max_per_sector": search.max_per_sector,
+        "min_sectors": search.min_sectors,
     }
 
 

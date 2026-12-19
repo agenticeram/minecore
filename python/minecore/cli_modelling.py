@@ -344,6 +344,10 @@ def add_parsers(commands: Any) -> None:  # noqa: PLR0915 - argument tables
     est.add_argument(
         "--mean", type=float, default=None, help="simple kriging mean (default: sample mean)"
     )
+    est.add_argument(
+        "--local-mean",
+        help="block attribute with a locally varying mean for simple kriging (trend model)",
+    )
     sw = bm_cmds.add_parser("swath", help="swath plot: block estimate vs samples per slice")
     sw.add_argument("project")
     sw.add_argument("model")
@@ -1364,6 +1368,7 @@ def _bm_estimate(project: Project, model: BlockModel, args: argparse.Namespace, 
         mean=args.mean,
         mask=mask,
         top_cut=args.top_cut,
+        local_mean=args.local_mean,
     )
     out.write(f"{args.attribute}: estimated; {missed} blocks without enough samples\n")
     pass_attr = f"{args.attribute}_pass"
