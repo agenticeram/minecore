@@ -475,6 +475,12 @@ class EstimationDialog(QDialog):
         self.sk_mean = _spin(0.0, -1e9, 1e9, 0.1, 4)
         self.sk_auto.toggled.connect(lambda on: self.sk_mean.setEnabled(not on))
         self.sk_mean.setEnabled(False)
+        self.sk_local = QLineEdit()
+        self.sk_local.setPlaceholderText("boş: sabit ortalama; ör. trend modeli özniteliği")
+        self.sk_local.setToolTip(
+            "Blok modelinde yerel ortalamayı tutan öznitelik (SK yerel ortalama ile). "
+            "Her örnek, içinde bulunduğu bloğun değerini alır."
+        )
         # Search passes 2 and 3: ellipsoid x factor, own minimum sample count.
         self.passes: list[tuple[QCheckBox, Any, QSpinBox]] = []
         for number, factor, min_n in ((2, 2.0, 2), (3, 3.0, 1)):
@@ -511,6 +517,7 @@ class EstimationDialog(QDialog):
         form.addRow("Üst kesme (top-cut) değeri", self.top_cut)
         form.addRow("Blok ayrıklaştırma (n x n x n)", self.disc)
         form.addRow("SK ortalaması", _row(self.sk_auto, self.sk_mean))
+        form.addRow("SK yerel ortalama özniteliği", self.sk_local)
         form.addRow("Sonuç özniteliği", self.output)
         form.addRow(self.rock_only)
         form.addRow("Domen katısı (örnek ve bloklar içeride)", self.domain)
@@ -535,6 +542,7 @@ class EstimationDialog(QDialog):
         sk = method is Method.SIMPLE_KRIGING
         self.sk_auto.setEnabled(sk)
         self.sk_mean.setEnabled(sk and not self.sk_auto.isChecked())
+        self.sk_local.setEnabled(sk)
         field = self.source.currentText().split(" / ")[-1]
         suffix = {
             Method.NEAREST: "nn",
@@ -548,6 +556,14 @@ class EstimationDialog(QDialog):
         vg = self.variograms.get(self.variogram.currentText())
         if vg is not None and vg.structures:
             self.search.set_value(max(vg.structures, key=lambda s: s.ranges.major).ranges)
+
+    def _local_mean(self, model: BlockModel, method: Method) -> str | None:
+        name = self.sk_local.text().strip()
+        if method is not Method.SIMPLE_KRIGING or not name:
+            return None
+        if name not in model.attributes:
+            raise RuntimeError(f"Blok modelinde '{name}' özniteliği yok.")
+        return name
 
     def run(self) -> str:
         model = BlockModel.open(self.project, self.model.currentText())
@@ -580,6 +596,7 @@ class EstimationDialog(QDialog):
         mean = None
         if method is Method.SIMPLE_KRIGING and not self.sk_auto.isChecked():
             mean = self.sk_mean.value()
+        local_mean = self._local_mean(model, method)
         attribute = self.output.text().strip()
         if not attribute:
             raise RuntimeError("Sonuç özniteliğine bir ad verin.")
@@ -605,6 +622,7 @@ class EstimationDialog(QDialog):
                 discretisation=(n, n, n),
                 mask=mask,
                 top_cut=self.top_cut.value() or None,
+                local_mean=local_mean,
                 progress=progress,
             ),
         )
